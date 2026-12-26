@@ -830,3 +830,59 @@ Context: 166 teams tie at 33.96825 with identical files (ties ranked by the unro
   sum|w| + |H2_I| = |W_native| (goodpjw2008's one-norm kink). H2_I moves of 1e-9 flip error_1 by +2.5e-4 (eigenvector
   assignment knife edge). SLSQP on H2_I finds lambda_eff 46.86209259951303 -> ...297 (-6.4e-14), official verifier
   PASS 243,730,212.23099297 (was .23099327): final score +2 ulps (1.4e-14). File `chem_tb/` in the scratchpad.
+
+## Dec 26 (night): own invsqrt, Phase 1 profile of the shipped file (6e067667)
+Scripts in the session scratchpad `own/` (profile.py, rotbits.py, rotval.py, heron.py, regmap.py, regscan.py),
+all exact classical simulation, x stride 7-97 and one HMR seed (the full-x profile agrees: 1,388.22 Toffolis/shot).
+* **Maths.** x is normalised in place by bit pairs to m in [2^20, 2^22) with exponent e in q22-q25 (done by line
+  ~620, 46 Toffolis). A 12-bit floor root s of 4m is built in place on q11-q21 (done by ~line 2,700, ~89
+  Toffolis). The answer is Heron's rational form 1/sqrt(m) ~ 2s'/(s'^2 + m) with s' = s + 1/2: on every x a
+  12-bit rounded root uses 0.50 of the tolerance (11 bits: 2.0, 13 bits: 0.125; `heron.py`).
+* **Output form.** Not streamed: by line 12,440 the circuit holds V = 1/8 - 1/sqrt(x) in absolute fixed point
+  (LSB 2^-36) as two addends A + B over ~30 qubits (x register reused). The 33 rotations (weights 2^-4..2^-36,
+  all negative) act on A + B "in phase only": each weight's bit pair is combined with ~2 Toffolis and the carries
+  are measured out, so the sum is never stored. Bits 2^-1..2^-3 come from Clifford/T for x <= 64.
+* **Where the 1,388 Toffolis go.** Normalise 46, root ~89, Heron division into A + B ~482, phase window 78 (rotation
+  carries), reverse division ~595, reverse root + normalise ~98. The division is 78%, and its reverse costs ~23%
+  more than its forward (measurement-based uncompute in the forward leaves phase debts for the reverse).
+* **New lever to price (not yet tried by anyone we know of): wider and cheaper.** The 3-slot carry schedule is
+  already DP-optimal (docs/stage_invsqrt_adder.md); a 4th clean slot saves 0.5-0.75 per adder, a 5th up to 1.25.
+  Break-even for a 37th qubit is -44 Toffoli-equivalents, for 38 qubits -86. Needs a full adder inventory next.
+* **Wider-and-cheaper killed by a bound (same night).** Of 1,388.22 Toffolis/shot only 93.22 are conditional
+  fix-ups (264 ops at rates 1/2..1/32; 86.9 of them in the reverse division, 5.8 in the reverse root, 0.5 in the
+  window), and those are all that extra carry slots can remove. A 4th slot recovers ~1/3-1/2 (31-46) against a
+  37-qubit break-even of 44; even all 93 at 38 qubits (break-even 86) is at most -0.1%. The other 1,295 run every
+  shot: forward division 489, reverse 503 (unconditional), root 85, normalise 46, window 75.5.
+* **Narrow-divisor variant priced and killed:** 1/s' with a 13-bit divisor saves ~150 forward Toffolis, but the
+  series correction (1 - u + u^2), u = t/(2s'^2), needs three 14-26-bit products (> 600).
+
+## Dec 27: own dqi decoder, Step 1 (arithmetic floor)
+* **AND-count = bilinear rank for small fields (exact).** A Toffoli may AND two linear forms that mix both inputs,
+  so the true floor of a GF(2^k) product is its quadratic (AND) complexity, not its bilinear rank. Test: r ANDs
+  suffice iff the k-dim space V of the product's alternating forms lies in the span of r rank-2 forms u^w; checked
+  by enumerating every r-dim space U >= V (scratchpad `dqi_and/qsub.c`). GF(4): 3 ANDs needed (= mu_2(2)).
+  GF(8): no 5-AND circuit (8,382,465 spaces checked), 6 found (= mu_2(3)). Mixed forms do not help at k <= 3;
+  GF(2^12) is out of reach of this method. Literature (Khoruzhii-Gelss-Pokutta arXiv:2602.15285: Toffoli count =
+  CP rank of the cubic tensor; Mazumder arXiv:2610.01024: T-count bound 6k+1 for the multiplication phase oracle)
+  gives no case of AND-count below bilinear rank for field multiplication.
+* **The 42- and 99-products sit at the best published bounds.** Ballet et al. arXiv:1906.07456 Table 2 (from
+  Cenk-Ozbudak): mu_2(12) <= 42, mu_4(12) <= 33, mu_2(16) <= 60, mu_2(18) <= 69; no mu_2(24) entry. Every tower
+  route for GF(2^24): 3 x mu_4(12) = 99, mu_2(4) x mu_16(6) = 9 x 11 = 99 (both factors exact), 6 x mu_8(8) >= 102,
+  15 x 7 = 105, 24 x 5 = 120, 42 x 3 = 126. Below 99 needs mu_4(12) <= 32 (open), below 42 needs mu_2(12) <= 41
+  (open; the GF(4^6) rank-13 search already spent ~1e11 flips). Step 2 (arithmetic) drops to a long shot.
+
+## Dec 26 (evening): dqi width and arithmetic workflow on 316ce3d9 (no build)
+
+Ran a multi-agent workflow (map, design, skeptical judge). The judge chose no winner, so nothing was built.
+- Role map (rolemap.c, 10,240 official-sampler shots, 0 failures, 315,390.8 T/shot simulated): max live = 900 = Q in
+  4,927 windows. The scan alone pins Q: a baseline of 890 linearly independent values plus a 10-node AND tree in each
+  of 4,026 gadgets. Cheapest scan cut (early HMR of a leaf node plus a conditioned CCZ fix-up) is ~2,010 T/shot
+  against a 702 T/shot break-even per qubit. Q = 899 lower bound ~2,354 T/shot, plus 231 unpriced fold-chain windows.
+  "Narrow e00da566 to 890" does not carry over: on 316ce3d9 the scan baseline is already 890.
+- Census: forward 126,348.9, scan 44,218.5, reverse 144,818.1 T/shot. 3,422 GF(2^12) products at 42, 523 GF(2^24)
+  products at 99, all executed. A 41-Toffoli GF(2^12) product would be worth ~3.4k T (-1.1%).
+- Arithmetic: flip-graph search over GF(4) for GF(4^12) stayed at rank 33 (published bound) after billions of flips;
+  skipped after ~60 min. No rank 32.
+- Literature: published register-sharing decoders hold ~2nb (~1,840-1,890 qubits); nothing beats our 900.
+- Judge ceiling, if the scan park and every fold chain were free: ratio 0.99887 (~+0.013 points). Not worth a build.
+Outputs: scratchpad dqi_wf/{rolemap,census,lit,arith}.

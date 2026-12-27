@@ -40,7 +40,7 @@
     <div class="figs prose">
       <p class="formula">score = ( ref<sub>invsqrt</sub> / cost<sub>invsqrt</sub> × ref<sub>dqi</sub> / cost<sub>dqi</sub> × ref<sub>chem</sub> / cost<sub>chem</sub> )<sup>1/3</sup></p>
       <div data-draw="reftable"></div>
-      <p>The score in the table comes from our local verifier costs. The leaderboard runs the same verifiers with its own salt, and Version 11 scored 33.95316 there.</p>
+      <p>The score in the table comes from our local verifier costs. The leaderboard runs the same verifiers with its own salt, and our 26 Dec submission scored 33.96825 there.</p>
     </div>
   </section>
 
@@ -102,12 +102,13 @@
     <div class="figs prose">
       <ul class="credits">
         <li><b>Syed Asad Ali</b>, the original builder of the inverse-square-root lineage. The 36-qubit invsqrt circuits descend from his builder, then from Moran Zavdi's work and Atakan Aldemir's borrowed-qubit work. Our chemistry fitters are adapted from his dfthcsos generator.</li>
-        <li><b>lijiancheng123</b>, the V30 inverse we ship: joint conditional additions in the middle lane, the 7-bit threshold code with its subspace dynamic program, eleven products on ten working lines and the 33-angle fit. It credits areebbb, wellkilo, Atakan Aldemir and Roman M, after maoxin123's R24 and M15.</li>
+        <li><b>lijiancheng123</b>, the V30 inverse our invsqrt is built from: joint conditional additions in the middle lane, the 7-bit threshold code with its subspace dynamic program, eleven products on ten working lines and the 33-angle fit. It credits areebbb, wellkilo, Atakan Aldemir and Roman M, after maoxin123's R24 and M15.</li>
         <li><b>Kaliden Aiarys</b>, v7: the phase-block to CZ collapse, the Clifford pair cancellation and the minimax angle refit, with KozyKappa's V33 phase controls.</li>
-        <li><b>Vladislav Lavrentev</b>, (lightningv08) the dqi decoder e00da566 we ship: product routing, early writes, reuse before reset and rank-four caches, built on Atakan Aldemir's hybrid DQI and maoxin123's M15 and M28 work.</li>
+        <li><b>Vladislav Lavrentev</b>, (lightningv08) the dqi decoder e00da566 (shipped in Versions 10 and 11): product routing, early writes, reuse before reset and rank-four caches, built on Atakan Aldemir's hybrid DQI and maoxin123's M15 and M28 work.</li>
         <li><b>Atakan Aldemir</b>, "QCC: phase checks and shorter XOR networks": V2 (leaderboard 33.94667), whose rewritten chemistry loaders we ship, and V5 (leaderboard 33.95328), whose dqi decoder with its six-direction cache our notebook now takes when it is attached.</li>
         <li><b>Mingkang Yan</b>, "Fewer gates, same failed shot" (leaderboard 33.95330): the beam relayout of the V5 decoder, rebuilt byte for byte by our notebook.</li>
         <li><b>Kaliden Aiarys</b>, "Phase Blocks, 5-Word QROM and Carry Reuse" (33.96825): the KMB form of Kydyrbek Kozykorpesh's (kozykappa) V36 parity carry reuse and Atakan Aldemir's V6 early carry window on the V30 inverse.</li>
+        <li><b>Atakan Aldemir</b>, "Phase Checks and Shorter XOR Networks" V13 (33.96846): cyclic five-wire routing in a cheaper threshold basis and a direct two-carry sign synthesis on the carry-reuse inverse (d8e29bcb, -1/32 Toffoli per shot), rebuilt byte for byte by our notebook. alex chilton's v161 holds the full Kaggle check we matched.</li>
         <li><b>Kirill Tymchishin</b>, (kirilltym) "Exact Gauge + 5-Word QROM": the grouped-parity and four-selector compiler for the 15 chemistry loaders, carried unchanged in our notebook.</li>
         <li><b>goodpjw2008</b>, "QCC | Past the One-Norm Kink", the chemistry weight refit we ship, and the Atlas frontier notebook.</li>
         <li><b>Ertuğrul Özer</b>, (ozertuu) J5: the M15 decoder and the chemistry set, with Moran Zavdi.</li>
@@ -133,7 +134,7 @@
   <footer class="site-foot">
     <div>
       <p>Costs are local runs of the official verifiers with the default salt, which match the Kaggle receipts. The leaderboard draws its own salt, so a build's score there can differ, mostly through the dqi failure count.</p>
-      <p>Snapshot of 26 Dec 2026. The <a href="method.html#data">data behind every chart</a> and its source are listed on the Method page.</p>
+      <p>Snapshot of 27 Dec 2026. The <a href="method.html#data">data behind every chart</a> and its source are listed on the Method page.</p>
     </div>
     <ul>
       <li><a href="index.html">Overview</a></li>

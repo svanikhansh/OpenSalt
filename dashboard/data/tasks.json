@@ -3,28 +3,28 @@
   {
    "task": "invsqrt",
    "reference_cost": 2076774.233715282,
-   "our_cost": 58597.44,
-   "public_cost": 58583.97265012504,
+   "our_cost": 58583.97265012504,
+   "public_cost": 58582.82661008578,
    "qubits": 36,
-   "toffolis": 1388.656,
+   "toffolis": 1388.282,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dqi",
    "reference_cost": 24439474177519.598,
-   "our_cost": 304334622886.0144,
+   "our_cost": 304329472997.2246,
    "public_cost": 304329472997.2246,
    "qubits": 900,
-   "toffolis": 315398.494,
+   "toffolis": 315393.22,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dfthcsos",
    "reference_cost": 3355599588.3155365,
-   "our_cost": 243995920.054,
+   "our_cost": 243730212.23099297,
    "public_cost": 243730212.23099327,
    "qubits": 405,
-   "toffolis": 12856,
+   "toffolis": 12842,
    "unit": "T (Toffolis)"
   }
  ],
@@ -40,6 +40,10 @@
   {
    "label": "Source",
    "value": "local official verifier runs, 24-26 Dec. Ours: the files of notebook Version 11 (dqi e00da566 reroll variant 1, sha d2f29d7d). Top public (33.96825): invsqrt 6e067667 (V30 + carry reuse, 200,540,928 shots, 58,583.97), dqi 316ce3d9 (Mingkang Yan beam relayout, 0 failures, 304,329,472,997.22), chemistry with Kirill Tymchishin's 12,842-Toffoli loaders (243,730,212.23)"
+  },
+  {
+   "label": "Source",
+   "value": "27 Dec: our 26 Dec board set (invsqrt 6e067667, dqi 316ce3d9, chemistry with the H2_I refit) against the V13 top public set; RESEARCH_LOG.md Dec 27"
   }
  ]
 }

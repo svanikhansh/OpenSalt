@@ -17,7 +17,7 @@
   },
   {
    "build": "Leaderboard top",
-   "score": 36.97,
+   "score": 38.08534,
    "kind": "leader"
   },
   {
@@ -31,8 +31,8 @@
    "kind": "public"
   },
   {
-   "build": "Top public, Kaliden Aiarys",
-   "score": 33.96825,
+   "build": "Top public, Atakan Aldemir V13 inverse",
+   "score": 33.96846,
    "kind": "public"
   },
   {
@@ -41,8 +41,8 @@
    "kind": "history"
   },
   {
-   "build": "OpenSalt Version 11, 25 Dec",
-   "score": 33.95316,
+   "build": "OpenSalt, 26 Dec",
+   "score": 33.96825,
    "kind": "ours"
   }
  ],
@@ -54,10 +54,6 @@
   {
    "label": "Source",
    "value": "V30 notebook (LB 33.93702)"
-  },
-  {
-   "label": "Source",
-   "value": "docs/research_brief.md (top 36.97)"
   },
   {
    "label": "Source",
@@ -74,6 +70,14 @@
   {
    "label": "Source",
    "value": "Kaggle public notebooks, 26 Dec: Mingkang Yan \"Fewer gates, same failed shot\" (LB 33.95330, dqi 316ce3d9); Kaliden Aiarys \"Phase Blocks, 5-Word QROM and Carry Reuse\" and its chemistry refit, both 33.96825 (carry reuse on the V30 inverse + Kirill Tymchishin's four-selector loaders, same dqi)"
+  },
+  {
+   "label": "Source",
+   "value": "Kaggle public leaderboard, 27 Dec 03:22 UTC: top 38.08534 (5,766 teams); our submission 60520480 scored 33.96825 on 26 Dec"
+  },
+  {
+   "label": "Source",
+   "value": "Kaggle public notebooks, 27 Dec: Atakan Aldemir \"Phase Checks and Shorter XOR Networks\" V13 inverse d8e29bcb on the 33.96825 set, 33.96846 (gate wood, Kydyrbek Kozykorpesh)"
   }
  ]
 }

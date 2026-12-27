@@ -24,6 +24,11 @@
    "step": "Carry reuse",
    "cost": 58583.97,
    "why": "when two records agree, a saved carry skips one recomputation"
+  },
+  {
+   "step": "V13 routing",
+   "cost": 58582.83,
+   "why": "cyclic five-wire routing in a cheaper threshold basis: -1/32 Toffoli per shot"
   }
  ],
  "meta": [
@@ -34,6 +39,10 @@
   {
    "label": "Source",
    "value": "RESEARCH_LOG.md 26 Dec (full official check, 200,540,928 shots)"
+  },
+  {
+   "label": "Source",
+   "value": "RESEARCH_LOG.md 27 Dec (full official check of d8e29bcb, 200,540,928 shots)"
   }
  ]
 }

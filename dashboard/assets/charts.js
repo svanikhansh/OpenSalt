@@ -41,7 +41,7 @@ dash.draw('strip', ['inv_strip', 'inv_strip_marks'], (el) => {
 // Score track with staggered labels; the 22 Dec projection is a hollow mark.
 dash.draw('track', ['scoreboard', 'overall'], (el) => {
   const r = ready(el, 'scoreboard', 'overall'); if (!r) return;
-  const [rows, [o]] = r, w = W(el), line = 64, lo = 33.5, hi = 37.5;
+  const [rows, [o]] = r, w = W(el), line = 64, lo = 33.5, hi = 38.5;
   const x = d3.scaleLinear().domain([lo, hi]).range([14, w - 14]);
   const items = rows.map((d) => ({...d, x: x(d.score), label: `${d.build} ${d.score.toFixed(3)}`})).sort((a, b) => a.x - b.x);
   const svg0 = svgIn(el, w, 10, '');
@@ -265,8 +265,8 @@ const sup = (s) => String(s).replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const costFmt = (task, v) => task === 'dqi' ? d3.format('.5~e')(v).replace(/e\+(\d+)/, (m, p) => ' × 10' + sup(p)) : f2(v);
 const TASK_WHAT = {invsqrt: 'Applies the phase 1/√x to every input x', dqi: 'A syndrome decoder for decoded quantum interferometry',
   dfthcsos: 'A chemistry block encoding, scored on λ, T and qubits'};
-const TASK_SRC = {invsqrt: ['V30', 'by lijiancheng123'], dqi: ['e00da566', 'variant 1, by Vladislav Lavrentev'],
-  dfthcsos: ['V2 loaders', 'refit by goodpjw2008']};
+const TASK_SRC = {invsqrt: ['6e067667', 'carry reuse on lijiancheng123\'s V30'], dqi: ['316ce3d9', 'beam relayout by Mingkang Yan'],
+  dfthcsos: ['Four-selector loaders', 'by Kirill Tymchishin, H2_I refit']};
 const vsTop = (s) => Math.abs(s.vs_pct) < 1e-6 ? 'the same cost as the top public' : `${signed(s.vs_pct, 3)}% against the top public`;
 const fitText = (svg, s, max, size) => {   // shorten a label to fit max px, keeping the full text for the tooltip
   if (measure(svg, [s], size) <= max) return s;

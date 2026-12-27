@@ -265,8 +265,8 @@ const sup = (s) => String(s).replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'
 const costFmt = (task, v) => task === 'dqi' ? d3.format('.5~e')(v).replace(/e\+(\d+)/, (m, p) => ' × 10' + sup(p)) : f2(v);
 const TASK_WHAT = {invsqrt: 'Applies the phase 1/√x to every input x', dqi: 'A syndrome decoder for decoded quantum interferometry',
   dfthcsos: 'A chemistry block encoding, scored on λ, T and qubits'};
-const TASK_SRC = {invsqrt: ['6e067667', 'carry reuse on lijiancheng123\'s V30'], dqi: ['316ce3d9', 'beam relayout by Mingkang Yan'],
-  dfthcsos: ['Four-selector loaders', 'by Kirill Tymchishin, H2_I refit']};
+const TASK_SRC = {invsqrt: ['0ee2e5dc', 'Atakan Aldemir V12 on Borrun\'s E1073'], dqi: ['14a1e38b', 'one square by Atakan Aldemir'],
+  dfthcsos: ['Four-selector + C10 loaders', 'by Kirill Tymchishin and Borrun']};
 const vsTop = (s) => Math.abs(s.vs_pct) < 1e-6 ? 'the same cost as the top public' : `${signed(s.vs_pct, 3)}% against the top public`;
 const fitText = (svg, s, max, size) => {   // shorten a label to fit max px, keeping the full text for the tooltip
   if (measure(svg, [s], size) <= max) return s;

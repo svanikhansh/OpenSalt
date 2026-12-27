@@ -29,6 +29,11 @@
    "step": "V13 routing",
    "cost": 58582.83,
    "why": "cyclic five-wire routing in a cheaper threshold basis: -1/32 Toffoli per shot"
+  },
+  {
+   "step": "V12 shared products",
+   "cost": 58537.84,
+   "why": "Borrun's E1073 middle and Atakan Aldemir's shared-product entry and return: 1,387.000 Toffolis per shot"
   }
  ],
  "meta": [
@@ -43,6 +48,10 @@
   {
    "label": "Source",
    "value": "RESEARCH_LOG.md 27 Dec (full official check of d8e29bcb, 200,540,928 shots)"
+  },
+  {
+   "label": "Source",
+   "value": "RESEARCH_LOG.md 27 Dec later (full official check of 0ee2e5dc, 200,540,928 shots)"
   }
  ]
 }

@@ -31,7 +31,7 @@
    "kind": "public"
   },
   {
-   "build": "Top public, Atakan Aldemir V13 inverse",
+   "build": "Atakan Aldemir V13 inverse",
    "score": 33.96846,
    "kind": "public"
   },
@@ -43,6 +43,16 @@
   {
    "build": "OpenSalt, 26 Dec",
    "score": 33.96825,
+   "kind": "history"
+  },
+  {
+   "build": "Top public, Areeb Ali offset on One Square",
+   "score": 33.98255,
+   "kind": "public"
+  },
+  {
+   "build": "OpenSalt, 27 Dec (One Square V2 set)",
+   "score": 33.98249,
    "kind": "ours"
   }
  ],
@@ -78,6 +88,10 @@
   {
    "label": "Source",
    "value": "Kaggle public notebooks, 27 Dec: Atakan Aldemir \"Phase Checks and Shorter XOR Networks\" V13 inverse d8e29bcb on the 33.96825 set, 33.96846 (gate wood, Kydyrbek Kozykorpesh)"
+  },
+  {
+   "label": "Source",
+   "value": "Kaggle public leaderboard and notebooks, 27 Dec: our submission 60566790 (Atakan Aldemir \"One Square, Two XOR Networks\" V2 set: dqi 14a1e38b, V12 inverse 0ee2e5dc, Borrun C10 loaders) scored 33.98249; Areeb Ali \"33.98255\" (dqi 8c412818 on the same set)"
   }
  ]
 }

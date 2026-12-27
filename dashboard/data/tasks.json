@@ -3,28 +3,28 @@
   {
    "task": "invsqrt",
    "reference_cost": 2076774.233715282,
-   "our_cost": 58583.97265012504,
-   "public_cost": 58582.82661008578,
+   "our_cost": 58537.84238819666,
+   "public_cost": 58537.84238819666,
    "qubits": 36,
-   "toffolis": 1388.282,
+   "toffolis": 1387.0,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dqi",
    "reference_cost": 24439474177519.598,
-   "our_cost": 304329472997.2246,
-   "public_cost": 304329472997.2246,
+   "our_cost": 304325687435.0803,
+   "public_cost": 304325617949.46234,
    "qubits": 900,
-   "toffolis": 315393.22,
+   "toffolis": 315389.16,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dfthcsos",
    "reference_cost": 3355599588.3155365,
-   "our_cost": 243730212.23099297,
-   "public_cost": 243730212.23099327,
+   "our_cost": 243616337.3459761,
+   "public_cost": 243616337.3459761,
    "qubits": 405,
-   "toffolis": 12842,
+   "toffolis": 12836,
    "unit": "T (Toffolis)"
   }
  ],
@@ -44,6 +44,10 @@
   {
    "label": "Source",
    "value": "27 Dec: our 26 Dec board set (invsqrt 6e067667, dqi 316ce3d9, chemistry with the H2_I refit) against the V13 top public set; RESEARCH_LOG.md Dec 27"
+  },
+  {
+   "label": "Source",
+   "value": "27 Dec (later): local official runs. Ours: the 33.98249 board set (invsqrt 0ee2e5dc, 200,540,928 shots; dqi 14a1e38b, 0 failures; chemistry with C10 loaders 5/10/14). Top public (33.98255): the same with Areeb Ali's dqi 8c412818 (0 failures)"
   }
  ]
 }

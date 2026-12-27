@@ -33,6 +33,13 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   reuse and of **Atakan Aldemir** V6's early carry window on lijiancheng123's V30 inverse (064a11bf -> 6e067667,
   -0.375 expected Toffolis per shot) is rebuilt byte-for-byte by `stage_invsqrt_parity.py`, a port of its KMB
   reader/writer, the two rewrites and kozykappa's exact expected-charge counter.
+* **Atakan Aldemir**: "QCC: Phase Checks and Shorter XOR Networks" V13 (Dec 26), whose notebook names **Syed Asad
+  Ali** as the original circuit builder. Its inverse (cyclic routing of each five-wire group in the threshold basis
+  512, 4, 24, 34, 72, 136, 256, a changed measurement basis for two carries with directly synthesised signs, and two
+  T gates moved together; 6e067667 -> d8e29bcb, -1/32 expected Toffoli per shot, 36 qubits) is rebuilt byte-for-byte
+  by `stage_invsqrt_v13.py`, a port of its text rewrite (code cell 28). The full Kaggle check we matched is in
+  **alex chilton**'s "Which Circuits Survive Private Salt?" v161; **gate wood** and **Kydyrbek Kozykorpesh** reported
+  the 33.96846 board score of this set.
 * **Kirill Tymchishin** (kirilltym): "Quantum Circuits | Exact Gauge + 5-Word QROM" (V27), whose notebook names
   **Syed Asad Ali** as the original circuit builder: its grouped-parity and four-selector rebuild of the 15 chemistry
   loaders (12,856 -> 12,842 Toffolis per forward + reverse pass) is rebuilt byte-for-byte by `stage_chem_selector.py`,

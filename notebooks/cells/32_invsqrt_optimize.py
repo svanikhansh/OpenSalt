@@ -18,6 +18,20 @@ def propose_invsqrt_parity(budget_s):
 INV_WIN = guarded('invsqrt_parity', 'invsqrt', INV_WIN, propose_invsqrt_parity,
                   lambda t: lib('screen_invsqrt', path=t, workers=WORKERS, salt=SALT))
 
+def propose_invsqrt_v13(budget_s):
+    """Atakan Aldemir's V13 inverse (cyclic routing in a new threshold basis, paired phase corrections):
+    -1/32 expected Toffoli per shot, 6e067667 -> d8e29bcb. Only when the winner is the carry-reuse rebuild."""
+    if sha(INV_WIN['target']) != INV_V13_SOURCE_SHA:
+        return None
+    out = INV_DIR / 'v13_cyclic_routing.kmb'
+    r = lib('invsqrt_v13', src=INV_WIN['target'], out=str(out))
+    save_json('invsqrt_v13.json', r)
+    print('    invsqrt V13:', {k: r.get(k) for k in ('sha256', 'match', 'num_qubits', 'toffoli_saved')})
+    return dict(target=str(out), info=f"V13 routing, -{r.get('toffoli_saved')} Toffoli/shot, sha {r['sha256'][:8]}")
+
+INV_WIN = guarded('invsqrt_v13', 'invsqrt', INV_WIN, propose_invsqrt_v13,
+                  lambda t: lib('screen_invsqrt', path=t, workers=WORKERS, salt=SALT))
+
 def propose_invsqrt(budget_s):
     out = INV_DIR / 'opensalt_optimized.kmb'
     r = lib('invsqrt_optimize', path=INV_WIN['target'], out=str(out), budget_s=budget_s, workers=WORKERS,

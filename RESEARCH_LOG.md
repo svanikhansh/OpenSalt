@@ -886,3 +886,23 @@ Ran a multi-agent workflow (map, design, skeptical judge). The judge chose no wi
 - Literature: published register-sharing decoders hold ~2nb (~1,840-1,890 qubits); nothing beats our 900.
 - Judge ceiling, if the scan park and every fold chain were free: ratio 0.99887 (~+0.013 points). Not worth a build.
 Outputs: scratchpad dqi_wf/{rolemap,census,lit,arith}.
+
+## Dec 27 (early): new top public notebooks; Atakan Aldemir V13 inverse taken (d8e29bcb)
+
+Board at 03:22 UTC: 5,766 teams, top 38.08534; us 33.96825 (rank 567, just inside bronze at 33.96825); silver line
+33.97172. New public notebooks since Dec 26 17:00 UTC (scratchpad `nb27/`):
+* **Atakan Aldemir, Phase Checks V13** (23:41 UTC): new inverse d8e29bcb, cyclic five-wire routing in the threshold
+  basis 512,4,24,34,72,136,256 plus a direct two-carry sign synthesis, 1,388.28125 -> 1,388.25 Toffolis (exact),
+  33,754 -> 32,297 instructions, 36 qubits. All other 17 members as V6 (dqi still f05f4d57, so stage_dqi_relayout
+  still finds its input). **Taken**: ported as `stage_invsqrt_v13` (byte-identical rebuild from 6e067667); our full
+  official run PASS 58,582.82661 (= alexchilton v161 Kaggle receipt), worst 0.998744 at x = 957. Projected
+  33.96824 -> 33.96846; gatewood and kozykappa report 33.96846 on the board for this set.
+* **kozykappa, "33.96846 Hybrid Threshold Optimization"**: reassembles the same set; its flag-cleanup search found no
+  further gain (his own words). Nothing to take.
+* **Mingkang Yan, "33.96846 | 12,049 Fewer Loader Gates"** (formerly "Two Exact Rewrites for the Chemistry Loaders"):
+  linear-gate cuts in the loaders; title score equals the V13 set, so no Toffoli change. Not taken (cost-neutral).
+* **alexchilton v161, "33.97 LB"**: ships V13 + 316ce3d9 + df0d5862; "33.97" is the rounded 33.96846.
+* **Ghazaros Barseghyan, leaf-port chemistry swap**: predicts 33.97088 for 6e067667+316ce3d9+91462ab8 from a ledger
+  model whose leave-one-out error is 7.2e-3 and whose best realised score is 33.96564; not evidence. Ignored.
+* youdai0429 / gatewood 33.96844-46: forks of Atakan V13.
+Gap to silver (33.97172): +0.00326, about 0.029% on one task; no public part gets there.

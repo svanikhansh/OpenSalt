@@ -104,3 +104,24 @@ The simulator semantics follow asteriospanoras' QCC Circuit Atlas `kmsim`. All o
 - **Cost of evicting.** Covering the rest takes at least 42 evict-and-rebuild steps, each a degree > 2 function, so at least 168 Toffolis/shot against 48 per qubit. Borrowing an x qubit dirty costs at least 311.
 - **q28.** The normalization flag (x < 2^14, later 64 ≤ x < 2^14) is held from op 118 to the end and is never recoverable from the other qubits.
 - **Scripts:** scratchpad `inv35/`.
+
+## Dec 27: Atakan Aldemir's V13 inverse (`stage_invsqrt_v13.py`, d8e29bcb)
+
+Guarded stage `invsqrt_v13`, run right after `invsqrt_parity` and only when the winner is its output 6e067667. It ports
+the text rewrite of Atakan Aldemir's "QCC: Phase Checks and Shorter XOR Networks" V13 (code cell 28: `make`,
+`direct`, `compress` and helpers) unchanged: kmb -> kmx lines through kickmix, rewrite, kmx -> kmb.
+
+* Cyclic routing of each five-wire group: four conditional updates x -> x xor u (v.x) per slot (one CCX each) in the
+  threshold basis 512, 4, 24, 34, 72, 136, 256, which costs 5.75 expected Toffolis to clear (V6: 5.78125).
+* Carries A and C of one adder measured as (P1 xor P3, P3); both sign corrections synthesised directly.
+* Two T gates moved together; identical adjacent X/CX pairs with untouched operands cancel (`squeeze`).
+
+| file | instructions | expected Toffolis (exact) | full official run (200,540,928 shots) |
+|---|---:|---:|---|
+| 6e067667 | 33,754 | 1,388.28125 | 58,583.97265, worst error 0.998744 at x = 957 |
+| d8e29bcb | 32,297 | 1,388.25 | 58,582.82661, worst error 0.998744 at x = 957 (local, Dec 27, 4 min on 10 cores) |
+
+The rebuild is byte-identical to Atakan's published file (V30 -> stage_invsqrt_parity -> stage_invsqrt_v13), and our
+full run equals the Kaggle receipt in alexchilton v161 to every digit. No R gates (HMR + conditioned Z/CZ only).
+Score effect: +0.00022 (33.96825 -> 33.96846 with the rest of the shipped set). Test: `tests/test_invsqrt_v13.py`
+(set `VQCC_V30_INV` to the V30 file for the byte check).

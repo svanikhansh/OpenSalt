@@ -83,6 +83,11 @@ TRUSTED_VERIFIER_SHA = {
     'dqi': ('dqi/verify_submission_dqi.py', 'f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65'),
 }
 TRUSTED = {   # sha256 -> the published full official result
+    'd8e29bcba579f09432a39267e1884ea504ae3cc0fd3b713d5a1956dbf39b4de2': dict(
+        task='invsqrt', score=58582.82661008578, num_qubits=36, toffoli_count=1388.2496628269319,
+        verified_shots=200540928, note='Atakan Aldemir V13 (cyclic routing, paired phase corrections) on 6e067667, '
+        'rebuilt by stage_invsqrt_v13; OpenSalt full run Dec 27, worst tolerance 0.998744 at x=957; matches the Kaggle '
+        'receipt in alexchilton v161 (verifier ddef520d)'),
     '6e0676676da03e4dd5aa00085e496712939177bc9697b1f2d52e1d374e8bb47b': dict(
         task='invsqrt', score=58583.97265012504, num_qubits=36, toffoli_count=1388.281562240502,
         verified_shots=200540928, note='V30 + carry reuse (kozykappa V36, Atakan Aldemir V6; KMB by Kaliden Aiarys), '
@@ -182,7 +187,9 @@ TOP_PUBLIC = dict(
 # set (243,995,920.296; goodpjw2008's refit, 243,995,920.054, stays cheaper). On Kaggle, attach Version 5 (or the
 # latest) of atakanaldemir/qcc-phase-checks-and-shorter-xor-networks so the dqi above is found.
 # Dec 26: Mingkang Yan's beam relayout of that dqi (316ce3d9) drew 33.95330; the notebook rebuilds it from V5's dqi.
-BEST_PUBLIC = dict(name='Kaliden Aiarys, carry reuse + Kirill Tymchishin four-selector loaders on the beam dqi', lb=33.96825)
+# Dec 27: Atakan Aldemir's V13 inverse (d8e29bcb, -1/32 Toffoli/shot) on that set: 33.96846 (gatewood, kozykappa);
+# the notebook rebuilds it from 6e067667 (stage_invsqrt_v13).
+BEST_PUBLIC = dict(name='Atakan Aldemir V13 inverse on the carry-reuse / four-selector / beam-dqi set', lb=33.96846)
 # Vladislav Lavrentev, "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23: holds the DQI_PREFER decoder (attach its output).
 LAVRENTEV_ROOT = INPUT / 'notebooks' / 'lightningv08' / '33-94229-15-loaders-6-fewer-toffolis'
 EXTRA_CANDIDATE_ROOTS = [OPENSALT_INPUTS, *TOP_PUBLIC['roots'], LAVRENTEV_ROOT, 'auto']
@@ -203,6 +210,7 @@ STAGES = {   # minutes = budget; measured locally on 10 cores: chem ~1 min, invs
     'chem_compile':      dict(on=True, minutes=5),    # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
     'chem_h2i_refit':    dict(on=True, minutes=3),    # Stage 2d: H2_I-only SLSQP refit, lambda_eff -6.4e-14 (tie-break)
     'invsqrt_parity':    dict(on=True, minutes=3),    # Stage 3a: V30 carry reuse (kozykappa V36 + Atakan V6), -0.375 T
+    'invsqrt_v13':       dict(on=True, minutes=3),    # Stage 3a': Atakan Aldemir V13 cyclic routing, -1/32 T
     'invsqrt_optimize':  dict(on=True, minutes=30),   # Stage 3: peephole/MBU, qubit merge, rotation LP + drops
     'invsqrt_carry':     dict(on=True, minutes=15),   # Stage 3b: region / T-group phase resynthesis (0 found on 19ac00a3)
     'dqi_optimize':      dict(on=True, minutes=30),   # Stage 4: width, reverse-pass MBU, GF product census
@@ -218,7 +226,7 @@ GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without C
 # (research reports, never a submission file).
 FAST_STAGE_MINUTES = {'chem_selector': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
                       'chem_h2i_refit': 3,
-                      'invsqrt_parity': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
+                      'invsqrt_parity': 3, 'invsqrt_v13': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
 if FAST:
     for _name, _cfg in STAGES.items():
         _cfg['on'] = _cfg['on'] and _name in FAST_STAGE_MINUTES
@@ -229,6 +237,8 @@ os.environ['VQCC_CHECKPOINTS'] = str(CHECKPOINTS)
 CHEM_REFIT_ROUNDS = 150
 # Stage 3a input: lijiancheng123's V30 inverse. stage_invsqrt_parity rebuilds Kaliden Aiarys' 6e067667 from it.
 INV_PARITY_SOURCE_SHA = '064a11bfb481ac0cfb3edc58b718b83d3b5194c1b5b1aaff5d2207570f2d6beb'
+# Stage 3a' input: that rebuild (6e067667). stage_invsqrt_v13 rebuilds Atakan Aldemir's V13 inverse d8e29bcb from it.
+INV_V13_SOURCE_SHA = '6e0676676da03e4dd5aa00085e496712939177bc9697b1f2d52e1d374e8bb47b'
 
 # ---- Time limit ------------------------------------------------------------------------------------------------
 KAGGLE_LIMIT_MIN = 12 * 60      # Kaggle session limit

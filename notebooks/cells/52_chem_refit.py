@@ -26,6 +26,20 @@ def propose_chem_selector(budget_s):
 
 CHEM_WIN = guarded('chem_selector', 'dfthcsos', CHEM_WIN, propose_chem_selector, verify_chem_dir)
 
+def propose_chem_c10(budget_s):
+    """Borrun's C10 loaders 5, 10 and 14 (one CCX fewer per pass each than Kirill Tymchishin's), rebuilt from his
+    construction records; same angle words, so the table is unchanged: 3,210 -> 3,207 CCX per pass."""
+    if all((Path(CHEM_WIN['target']) / f'angle_k_{k}.kmb').is_file() and
+           sha(Path(CHEM_WIN['target']) / f'angle_k_{k}.kmb') == h for k, h in C10_LOADERS.items()):
+        return None   # already C10
+    out = BUILD / 'chem_c10'
+    r = lib('chem_c10', src=CHEM_WIN['target'], out=str(out))
+    save_json('chem_c10.json', r)
+    print('    chem_c10:', {k: (v['ccx'], v['match']) for k, v in r['loaders'].items()})
+    return dict(target=str(out), info=f"C10 loaders 5/10/14, pins {r['match']}")
+
+CHEM_WIN = guarded('chem_c10', 'dfthcsos', CHEM_WIN, propose_chem_c10, verify_chem_dir)
+
 def propose_chem(budget_s):
     out = BUILD / 'chem_optimized'
     shutil.rmtree(out, ignore_errors=True)

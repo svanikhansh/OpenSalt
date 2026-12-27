@@ -43,7 +43,13 @@ LB_CONFIRMED = {'dqi': {'a245d193675198e073675895a0bff2b2877d027625ad53ed8438a9f
                         '9cb613b3e8588325d96ea94edcb82cc1bf19cd92b796fd5b8159587744954544':
                         'Mingkang Yan word-placement relayout of V5 (LB 33.95324 = 0 failed shots)',
                         'dddc399c9f4fa2058d2434097573999e372b9f710b9ad35517dfc3d1b948c4b7':
-                        'Mingkang Yan bit-placement relayout of V5 (LB 33.95326 = 0 failed shots)'}}
+                        'Mingkang Yan bit-placement relayout of V5 (LB 33.95326 = 0 failed shots)',
+                        '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b':
+                        'Atakan Aldemir one-square decoder (his V2 set and our submission 60566790: LB 33.98249 = 0 '
+                        'failed shots on the board)',
+                        '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3':
+                        'Areeb Ali phase offset on the one-square decoder (LB 33.98255, the title score of his '
+                        'notebook; Kydyrbek Kozykorpesh ships it in the top public notebook by score)'}}
 # The board score of a confirmed file ranks it: two clean draws of the same decoder differ by ~1 Toffoli per shot
 # (the shots differ), which the default-salt run cannot see. sha256 -> (LB score, invsqrt cost, chemistry cost) of
 # the set it was scored in; the board dqi cost is backed out of those (dqi_board_cost in the runner). LB scores are
@@ -54,6 +60,8 @@ LB_BOARD = {'dqi': {
     '316ce3d9772dc7c6c447dbaaf5d1ccc6dd9580fa95885c532c5d8c99008bf1f0': (33.95330, 58597.438634510036, 243995920.2960325),
     '9cb613b3e8588325d96ea94edcb82cc1bf19cd92b796fd5b8159587744954544': (33.95324, 58597.438634510036, 243995920.2960325),
     'dddc399c9f4fa2058d2434097573999e372b9f710b9ad35517dfc3d1b948c4b7': (33.95326, 58597.438634510036, 243995920.2960325),
+    '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b': (33.98249, 58537.842388, 243616337.34597647),
+    '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3': (33.98255, 58537.842388, 243616337.34597647),
 }}
 # dqi files whose public board draw we have seen, with failed shots: sha256 -> (failed shots, note). Such a file is
 # costed at that draw (its 0-failure cost x R(k) / R(0)), so a cheaper decoder cannot win on its default-salt run alone.
@@ -66,6 +74,13 @@ LB_OBSERVED = {'dqi': {'e00da566299216a372e6b42a43ab6b503a93b694082234d1f8cdf17c
 # notebook rebuilds this layout (byte-checked against his file) and lets it compete. '' turns it off.
 DQI_RELAYOUT = os.environ.get('VQCC_DQI_RELAYOUT', 'beam')
 V5_DQI_SHA = 'f05f4d5712275940c3d210d0dff3dfe93e18373d0a529f101f973cc1debdf1bd'
+# Dec 27: Atakan Aldemir's one-square decoder (14a1e38b, LB 33.98249) and Areeb Ali's phase offset on it (8c412818,
+# LB 33.98255), both rebuilt from V5 by stage_dqi_square and ranked by their board draws (LB_BOARD).
+DQI_SQUARE = os.environ.get('VQCC_DQI_SQUARE', '1') != '0'
+# Borrun's C10 loaders that beat Kirill Tymchishin's (stage_chem_c10): angle_k -> sha256.
+C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc1453a4',
+               10: '7fd7ea1f9611cbcad060d519039c67587e9b72f232ef518268904f8c9dc3d5c8',
+               14: '8cb3696d08b6fef4a48e70d6fad1af6f15706bed398e7490b60cf5c8c38fb4c3'}
 
 # ---- FAST mode (the default): a run of ~10-20 minutes instead of hours ------------------------------------------
 # A file whose full official run is public (every shot, default salt, the same verifier SHA-256) is not re-run: its
@@ -83,6 +98,21 @@ TRUSTED_VERIFIER_SHA = {
     'dqi': ('dqi/verify_submission_dqi.py', 'f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65'),
 }
 TRUSTED = {   # sha256 -> the published full official result
+    '0ee2e5dce982da9b91554af70d995ff2e2fddfc8cdf52f3369bbee94daaefd61': dict(
+        task='invsqrt', score=58537.84238819666, num_qubits=36, toffoli_count=1387.0001288515032,
+        verified_shots=200540928, note='Atakan Aldemir V12 shared products on Borrun E1073, from 6e067667 by '
+        'stage_invsqrt_shared; OpenSalt full run Dec 27, worst tolerance 0.998744; matches the receipts of Atakan '
+        'Aldemir and kozykappa (verifier ddef520d)'),
+    '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b': dict(
+        task='dqi', score=304325687435.0803, num_qubits=900, toffoli_count=315389.23377929686, verified_shots=102400,
+        value_errors=0, phase_errors=0,
+        note='Atakan Aldemir one square (V2), rebuilt from V5 by stage_dqi_square; OpenSalt full run Dec 27 = his '
+        'receipt; LB 33.98249 (his V2 set, our submission 60566790)'),
+    '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3': dict(
+        task='dqi', score=304325617949.46234, num_qubits=900, toffoli_count=315389.1617675781, verified_shots=102400,
+        value_errors=0, phase_errors=0,
+        note='Areeb Ali phase offset on Atakan Aldemir one square, rebuilt from V5 by stage_dqi_square; OpenSalt full '
+        'run Dec 27 = the receipt in kozykappa; LB 33.98255'),
     'd8e29bcba579f09432a39267e1884ea504ae3cc0fd3b713d5a1956dbf39b4de2': dict(
         task='invsqrt', score=58582.82661008578, num_qubits=36, toffoli_count=1388.2496628269319,
         verified_shots=200540928, note='Atakan Aldemir V13 (cyclic routing, paired phase corrections) on 6e067667, '
@@ -189,7 +219,9 @@ TOP_PUBLIC = dict(
 # Dec 26: Mingkang Yan's beam relayout of that dqi (316ce3d9) drew 33.95330; the notebook rebuilds it from V5's dqi.
 # Dec 27: Atakan Aldemir's V13 inverse (d8e29bcb, -1/32 Toffoli/shot) on that set: 33.96846 (gatewood, kozykappa);
 # the notebook rebuilds it from 6e067667 (stage_invsqrt_v13).
-BEST_PUBLIC = dict(name='Atakan Aldemir V13 inverse on the carry-reuse / four-selector / beam-dqi set', lb=33.96846)
+# Dec 27 (later): Atakan Aldemir's one square (14a1e38b) + V12 inverse (0ee2e5dc) + C10 loaders: 33.98249 (his V2
+# set, and our submission 60566790); Areeb Ali's phase offset on that dqi (8c412818): 33.98255.
+BEST_PUBLIC = dict(name='Areeb Ali offset on the one-square dqi, V12 inverse, C10 loaders', lb=33.98255)
 # Vladislav Lavrentev, "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23: holds the DQI_PREFER decoder (attach its output).
 LAVRENTEV_ROOT = INPUT / 'notebooks' / 'lightningv08' / '33-94229-15-loaders-6-fewer-toffolis'
 EXTRA_CANDIDATE_ROOTS = [OPENSALT_INPUTS, *TOP_PUBLIC['roots'], LAVRENTEV_ROOT, 'auto']
@@ -207,9 +239,11 @@ STAGES = {   # minutes = budget; measured locally on 10 cores: chem ~1 min, invs
     'chem_selector':     dict(on=True, minutes=3),    # Stage 2-: Kirill Tymchishin four-selector loaders, -14 T
     'chem_optimize':     dict(on=True, minutes=15),   # Stage 2a: cheaper same-word loaders, peephole, brot/J probes
     'chem_weight_refit': dict(on=True, minutes=10),   # Stage 2b: orecord's fixed-word W/H2_I refit
+    'chem_c10':          dict(on=True, minutes=3),    # Stage 2-': Borrun C10 loaders 5/10/14, -6 T
     'chem_compile':      dict(on=True, minutes=5),    # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
     'chem_h2i_refit':    dict(on=True, minutes=3),    # Stage 2d: H2_I-only SLSQP refit, lambda_eff -6.4e-14 (tie-break)
     'invsqrt_parity':    dict(on=True, minutes=3),    # Stage 3a: V30 carry reuse (kozykappa V36 + Atakan V6), -0.375 T
+    'invsqrt_shared':    dict(on=True, minutes=3),    # Stage 3a'': Atakan V12 on Borrun E1073, -1.28 T (prebuilt)
     'invsqrt_v13':       dict(on=True, minutes=3),    # Stage 3a': Atakan Aldemir V13 cyclic routing, -1/32 T
     'invsqrt_optimize':  dict(on=True, minutes=30),   # Stage 3: peephole/MBU, qubit merge, rotation LP + drops
     'invsqrt_carry':     dict(on=True, minutes=15),   # Stage 3b: region / T-group phase resynthesis (0 found on 19ac00a3)
@@ -224,9 +258,9 @@ GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without C
 # the guard keeps a candidate only if the official verifier passes with a strictly lower cost). Off in FAST:
 # dqi_optimize (it edits Tony Li's generator build, which FAST skips, never the winning dqi file) and the GPU stages
 # (research reports, never a submission file).
-FAST_STAGE_MINUTES = {'chem_selector': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
+FAST_STAGE_MINUTES = {'chem_selector': 3, 'chem_c10': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
                       'chem_h2i_refit': 3,
-                      'invsqrt_parity': 3, 'invsqrt_v13': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
+                      'invsqrt_parity': 3, 'invsqrt_shared': 3, 'invsqrt_v13': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
 if FAST:
     for _name, _cfg in STAGES.items():
         _cfg['on'] = _cfg['on'] and _name in FAST_STAGE_MINUTES

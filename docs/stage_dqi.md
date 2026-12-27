@@ -343,3 +343,17 @@ Gate-activity census, `gate_activity` on the assembled KMX. Each sample takes 2.
 | 3 failure budget (≤ 630/shot of candidates, none provable) | 0 | 0 | not run | not run |
 
 The combined dqi cost is unchanged at 3.0504e11, and there is no notebook call to add.
+
+## Dec 27: Atakan Aldemir's one square and Areeb Ali's offset (`stage_dqi_square.py`)
+Rebuilt from Atakan Aldemir's V5 decoder (f05f4d57), byte-identical to both published files:
+1. `make_boundary` (k = 1): one squaring at the field boundary replaces the x^64 coordinate change;
+2. the 64-way conditional phase table, proved on every truth-table row (`prove`, `check_all`), and two XOR networks
+   spliced into the KMB stream at fixed offsets: 14a1e38b (Atakan's "One Square, Two XOR Networks" V2);
+3. Areeb Ali's phase offset: the 64 branch costs per group of 16 go from [0,2,2,2] to [0,1,2,1]: 8c412818.
+
+| file | full official run (102,400 shots, 0 value / 0 phase errors) | Toffolis / shot | LB |
+|---|---|---|---|
+| 14a1e38b | 304,325,687,435.0803 | 315,389.2338 | 33.98249 (Atakan V2; our submission 60566790) |
+| 8c412818 | 304,325,617,949.46234 | 315,389.1618 | 33.98255 (Areeb Ali) |
+
+Both join the dqi pool in `41_dqi_candidates.py` and are ranked by their board draws (LB_BOARD), as the relayouts are.

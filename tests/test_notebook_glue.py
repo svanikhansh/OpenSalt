@@ -106,7 +106,7 @@ def test_driver_cells_dry_run(tmp_path, monkeypatch):
     run_cell(g, '62_summary.py')
     summary = json.loads((g['REPORTS'] / 'summary.json').read_text())
     kept = {r['stage']: r['kept'] for r in summary['stages']}
-    assert kept == {'chem_selector': False, 'invsqrt_parity': False, 'invsqrt_v13': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
+    assert kept == {'chem_selector': False, 'chem_c10': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_v13': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
                     'chem_weight_refit': False, 'chem_compile': False, 'chem_h2i_refit': False, 'gpu_chem_fit': False,
                     'gpu_dqi_failsim': False}
     assert (g['WORK'] / 'submission.zip').exists()
@@ -198,6 +198,9 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
             out = Path(a['out']); out.parent.mkdir(parents=True, exist_ok=True)
             out.write_text(Path(a['src']).read_text() + ('|beam' if mode == 'relayout' else '|other'))
             return dict(out=str(out), sha256=s(out), match=mode == 'relayout', instructions_removed=192591)
+        if command == 'dqi_square':   # bytes that match neither published file: both are refused, nothing verified
+            return dict(out=a['out'], square_out=a['square_out'], sha256='0' * 64, match=False, square_sha='1' * 64,
+                        square_match=False, branch_costs_after=None)
         if command == 'verify_dqi':
             return dict(status='PASS', score=3.04591e11, num_qubits=900, toffoli_count=315398.5, value_errors=0,
                         phase_errors=0, repetition_factor=1.1912604648115832)
@@ -225,7 +228,7 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
         calls[:] = [c for c in calls if c[0] not in ('dqi_variant', 'verify_dqi')]
     if mode.startswith('relayout'):   # built from V5, never re-verified (trusted, or refused on a byte mismatch)
         assert ('dqi_relayout', None) in calls and not any(c[0] == 'verify_dqi' for c in calls)
-        calls[:] = [c for c in calls if c[0] != 'dqi_relayout']
+        calls[:] = [c for c in calls if c[0] not in ('dqi_relayout', 'dqi_square')]
         if mode == 'relayout':
             ref = g['REFERENCE_COSTS']
             board = {k: ref['dqi'] * (ref['invsqrt'] / inv_c) * (ref['dfthcsos'] / chem) / lb ** 3

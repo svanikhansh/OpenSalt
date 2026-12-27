@@ -18,6 +18,20 @@ def propose_invsqrt_parity(budget_s):
 INV_WIN = guarded('invsqrt_parity', 'invsqrt', INV_WIN, propose_invsqrt_parity,
                   lambda t: lib('screen_invsqrt', path=t, workers=WORKERS, salt=SALT))
 
+def propose_invsqrt_shared(budget_s):
+    """Atakan Aldemir's V12 inverse: Borrun's E1073 middle (a prebuilt binary carried in stage_invsqrt_shared) with
+    entry and return networks whose rotations share products: 6e067667 -> 0ee2e5dc, 1,387.000 expected Toffolis."""
+    if not ALLOW_PREBUILT_BINARIES or sha(INV_WIN['target']) != INV_V13_SOURCE_SHA:
+        return None
+    out = INV_DIR / 'v12_shared_products.kmb'
+    r = lib('invsqrt_shared', src=INV_WIN['target'], out=str(out))
+    save_json('invsqrt_shared.json', r)
+    print('    invsqrt V12:', {k: r.get(k) for k in ('sha256', 'match', 'num_qubits', 'toffoli_saved')})
+    return dict(target=str(out), info=f"V12 shared products, -{r.get('toffoli_saved')} Toffoli/shot, sha {r['sha256'][:8]}")
+
+INV_WIN = guarded('invsqrt_shared', 'invsqrt', INV_WIN, propose_invsqrt_shared,
+                  lambda t: lib('screen_invsqrt', path=t, workers=WORKERS, salt=SALT))
+
 def propose_invsqrt_v13(budget_s):
     """Atakan Aldemir's V13 inverse (cyclic routing in a new threshold basis, paired phase corrections):
     -1/32 expected Toffoli per shot, 6e067667 -> d8e29bcb. Only when the winner is the carry-reuse rebuild."""

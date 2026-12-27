@@ -144,3 +144,11 @@ checks that:
 
 Credits: the loaders are ThemBones / Almond Labs / the Atlas frontier lineage (via Tony Li's Apache-2.0
 package and the QCC Circuit Atlas). The fixed-word refit is orecord's.
+
+## Dec 27: Borrun's C10 loaders 5, 10 and 14 (`stage_chem_c10.py`)
+Borrun's C10 notebook rebuilds ten loaders from Lavrentev V22 (3,217 -> 3,207 CCX per pass). Kirill Tymchishin's
+four-selector loaders are better on seven of them; on loaders 5 (239 -> 238), 10 and 14 (199 -> 198) C10 is one CCX
+better. The stage rebuilds those three from Borrun's construction records (his generator cells, angle-word table and
+records carried unchanged; `verify_lines` checks all 1,219 addresses in both directions and every measurement sign) and
+swaps them into the current winner if its angle words are C10's. On our table: 12,842 -> 12,836 Toffolis per pass,
+official cost 243,616,337.3459761 (PASS, 405 qubits), the same as Atakan Aldemir's V2 and Areeb Ali's sets.

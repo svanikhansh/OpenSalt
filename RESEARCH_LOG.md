@@ -906,3 +906,26 @@ Board at 03:22 UTC: 5,766 teams, top 38.08534; us 33.96825 (rank 567, just insid
   model whose leave-one-out error is 7.2e-3 and whose best realised score is 33.96564; not evidence. Ignored.
 * youdai0429 / gatewood 33.96844-46: forks of Atakan V13.
 Gap to silver (33.97172): +0.00326, about 0.029% on one task; no public part gets there.
+
+## Dec 27 (later): one square, V12 inverse and C10 loaders ported; flag-tail search (no gain)
+Board: our submission 60566790 (Atakan Aldemir's One Square V2 set) 33.98249; Areeb Ali's title 33.98255; silver line
+33.98686, bronze 33.98243, top 38.08534. Ported, all byte-identical to the published files and checked here in full:
+* **dqi** `stage_dqi_square`: V5 f05f4d57 -> one square 14a1e38b (304,325,687,435.08, 0/0 errors) -> Areeb Ali's
+  offset 8c412818 (304,325,617,949.46, 0/0 errors; 315,389.16 Toffolis). Both enter the pool, ranked by LB_BOARD.
+* **invsqrt** `stage_invsqrt_shared`: 6e067667 + Borrun's E1073 (carried as Atakan carries it) -> V12 0ee2e5dc,
+  1,387.000 expected Toffolis; full run 58,537.84238819666 (200.5 M shots, worst 0.998744). Needs prebuilt binaries.
+* **chemistry** `stage_chem_c10`: Borrun's loaders 5/10/14 regenerated from his records (238/198/198 CCX, 0 phase
+  errors) on our table: 243,616,337.3459761 (= Atakan's and Areeb's). alexchilton's 1f46d061 (243,616,337.098) differs
+  only by its table: 1e-9 relative, ignored.
+* Expected notebook result: Areeb Ali's set, LB 33.98255 (+0.00006 over our board score).
+
+**"Small boost" tried: the threshold-flag tail of 0ee2e5dc (5.625 expected Toffolis).** At line 32,766 the seven
+flag qubits hold T10, T2+T6, T3, T4+T8, T5, T7, T9 with T_k = [x < 4^k] (exact classical simulation, scratchpad
+`boost/sim.py`). New observation: T_i * T_j = T_min(i,j), so CZ between two live flag combinations is a free phase,
+and three of the seven erasures are free (for example, erasing T3 while T3+T5 stays live: (T3+T5)(T4+T8) = T4+T5 and
+T7(T4+T8) = T4+T7). But a DP over all subspaces that pays each erased phase at once (CCZ n_k*v = 1, temporaries
+u*v = 1, n_k*v = 2) gives at best **6.5**, worse than Atakan's 5.625. His schedule wins by keeping decoded
+temporaries (T4, T8, T6) only in the branch that paid for them and deferring phases until a temporary makes them free.
+The full branching search (`boost/search2.py`) does not finish in Python past three paid moves per path. With
+kozykappa's own flag-cleanup search (Dec 27 early: no gain), this is closed unless someone writes the search in C.
+V13's 1/32 cannot stack on V12: both rewrite the same entry and return networks.

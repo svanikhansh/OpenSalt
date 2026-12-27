@@ -66,6 +66,26 @@ if _v5:
                                 result=_r))
     except Exception as e:   # a guarded extra: V5 itself stays a candidate
         print(f'dqi relayout skipped: {type(e).__name__}: {e}')
+# Atakan Aldemir's one-square decoder (14a1e38b) and Areeb Ali's phase offset on it (8c412818), rebuilt from V5.
+if _v5 and DQI_SQUARE:
+    try:
+        _sq = lib('dqi_square', src=_v5['path'], out=str(BUILD / 'dqi' / 'v5_square_areeb.kmb'),
+                  square_out=str(BUILD / 'dqi' / 'v5_square.kmb'), work=str(BUILD / 'dqi' / 'square_work'))
+        print(f"dqi one-square: {_sq['square_sha'][:8]} ({'matches' if _sq['square_match'] else 'DOES NOT match'} "
+              f"Atakan Aldemir V2), Areeb Ali offset {_sq['sha256'][:8]} "
+              f"({'matches' if _sq['match'] else 'DOES NOT match'}), branch costs {_sq.get('branch_costs_after')}",
+              flush=True)
+        for _p, _ok, _nm, _src in [(_sq['square_out'], _sq['square_match'], 'v5_square', 'Atakan Aldemir one square'),
+                                   (_sq['out'], _sq['match'], 'v5_square_areeb', 'Areeb Ali offset on one square')]:
+            _r = trusted_result('dqi', _p) if _ok else None
+            if _ok and not _r:
+                _r = lib('verify_dqi', path=_p, workers=WORKERS, salt=SALT)
+            if _r and _r.get('status') == 'PASS':
+                passing.append(dict(name=_nm, path=_p, status='PASS', source=f"{_src} on {_v5['source']}",
+                                    cost=_r['score'], failures=dqi_failures(_r), qubits=_r.get('num_qubits'),
+                                    toffoli=_r.get('toffoli_count'), result=_r))
+    except Exception as e:   # a guarded extra: V5 and the relayout stay candidates
+        print(f'dqi one-square skipped: {type(e).__name__}: {e}')
 # dqi reroll (see DQI_REROLL in the config): variant n of the base, fully checked here, then preferred.
 _base = next((c for c in passing if DQI_REROLL > 0 and sha(c['path']) == DQI_REROLL_BASE), None)
 if _base:

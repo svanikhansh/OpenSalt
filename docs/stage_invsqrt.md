@@ -125,3 +125,19 @@ The rebuild is byte-identical to Atakan's published file (V30 -> stage_invsqrt_p
 full run equals the Kaggle receipt in alexchilton v161 to every digit. No R gates (HMR + conditioned Z/CZ only).
 Score effect: +0.00022 (33.96825 -> 33.96846 with the rest of the shipped set). Test: `tests/test_invsqrt_v13.py`
 (set `VQCC_V30_INV` to the V30 file for the byte check).
+
+## Dec 27 (later): Atakan Aldemir's V12 inverse on Borrun's E1073 (`stage_invsqrt_shared.py`, 0ee2e5dc)
+Borrun's E1073 (124b6f0b, "VQCC C10 | 33.97035") rebuilt the middle section of 6e067667 (1,387.15625 expected Toffolis
+per shot; its builder is not public, so it is carried as an xz-compressed KMB, as Atakan carries it). Atakan's V12
+keeps E1073's middle and rebuilds the entry and return networks of 6e067667 so that the three-, four- and five-way
+rotations share products, and re-orders the measurements that clear the seven threshold flags (q24-q30 hold T10,
+T2+T6, T3, T4+T8, T5, T7, T9, where T_k = [x < 4^k]) for 5.625 expected Toffolis instead of 5.78125.
+
+| file | expected Toffolis / shot (charge) | full official run (200,540,928 shots) |
+|---|---|---|
+| 6e067667 (input) | 1,388.28125 | 58,583.97265 |
+| E1073 124b6f0b | 1,387.15625 | (Borrun) |
+| **0ee2e5dc (V12)** | **1,387.000** | **58,537.84238819666**, 1,387.00013 Toffolis, worst 0.998744, PASS |
+
+The stage runs only on 6e067667 and only with ALLOW_PREBUILT_BINARIES (E1073 is a binary). It is ordered before
+invsqrt_v13; the two need the same input, and V12 is 1.25 Toffolis cheaper than V13.

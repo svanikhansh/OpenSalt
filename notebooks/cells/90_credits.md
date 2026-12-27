@@ -44,6 +44,23 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   **Syed Asad Ali** as the original circuit builder: its grouped-parity and four-selector rebuild of the 15 chemistry
   loaders (12,856 -> 12,842 Toffolis per forward + reverse pass) is rebuilt byte-for-byte by `stage_chem_selector.py`,
   which carries its compiler (code cells 6-18), fitted GF(2) tables and hash pins unchanged.
+* **Atakan Aldemir**: "QCC: One Square, Two XOR Networks" V2 (33.98249) and "QCC: Phase Checks and Shorter XOR
+  Networks" V12, whose notebooks name **Syed Asad Ali** as the original circuit builder. The one-square dqi decoder
+  (14a1e38b: one squaring at the field boundary of his V5 decoder, the 64-way conditional phase table proved on every
+  truth-table row, two XOR networks spliced into the KMB stream) is rebuilt byte-for-byte from V5 by
+  `stage_dqi_square.py`, which carries his code cells unchanged. His V12 inverse (0ee2e5dc: the entry and return
+  networks rebuilt so that the rotations share products, and the threshold flags cleared for 5.625 expected Toffolis,
+  1,387.000 per shot) is rebuilt from 6e067667 by `stage_invsqrt_shared.py`, the text rewrite of his code cell 28,
+  around **Borrun**'s E1073 middle section (124b6f0b), which it carries as he does (an xz-compressed binary).
+* **Areeb Ali** (areebbb): "33.98255", the conditional phase offset on the one-square decoder (8c412818: the 64
+  branch costs [0,2,2,2] -> [0,1,2,1] per group of 16), applied by `stage_dqi_square.py` with his rebuild code.
+  **Kydyrbek Kozykorpesh** (kozykappa)'s "Early Phase, Shared XOR" holds the full receipts we matched.
+* **Borrun**: "VQCC C10 | 33.97035 | 20 Fewer Toffoli Gates", whose notebook names **Syed Asad Ali** as the original
+  circuit builder: its chemistry loaders 5, 10 and 14 (one CCX fewer per pass each than Kirill Tymchishin's: grouped
+  XOR offsets on the final products, and one mixed cubic term in table 5) are rebuilt byte-for-byte by
+  `stage_chem_c10.py`, which carries its generator cells, angle-word table and construction records unchanged and
+  checks every loader on all 1,219 addresses in both directions and on every measurement sign. **Kaliden Aiarys** and
+  Atakan Aldemir chose those three loaders over Kirill Tymchishin's.
 * **Vladislav Lavrentev** (lightningv08): "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23, the dqi decoder e00da566
   (DQI product routing, early writes, reuse before reset and rank-four caches), built on Atakan Aldemir's hybrid DQI
   and maoxin123's M15/M28 work, as its notebook credits. The matched-draw comparison with f49a1192 is from manwithacat's

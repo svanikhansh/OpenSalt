@@ -269,13 +269,6 @@ def extra_files(task):
                 out.append((f'extra_{root.name}_{sub}_{p.stem}'[:52] + f'_{digest[:6]}', p, kind))
     return out
 
-CHEM_SELECTOR_INPUT_K0 = '5a6210db9527c43f84db9a6b97270b133f30080a14f3ea60f35cf9eafb4f8782'   # V5 angle_k_0.kmb
-
-def chem_selector_applies(d):
-    """Cheap pre-check for stage chem_selector (the module checks all 15 pins): the V5 loader 0 is present."""
-    p = Path(d) / 'angle_k_0.kmb'
-    return p.is_file() and sha(p) == CHEM_SELECTOR_INPUT_K0
-
 def extra_chem_dirs():
     out, seen = [], set()
     for root in extra_roots():

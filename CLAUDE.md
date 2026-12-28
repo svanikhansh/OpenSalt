@@ -15,7 +15,7 @@ of `reference_cost / cost`. The deliverable is a Kaggle notebook that regenerate
 - `src/opensalt/*.py`: modules the notebook writes to disk with `%%writefile` and runs in a kickmix subprocess.
   `vqcc_lib.py` dispatches `python vqcc_lib.py COMMAND '{json}'` to a `cmd_COMMAND` in itself or in the
   `stage_*.py` modules, and returns JSON after `@@RESULT@@`.
-- `tools/build_notebook.py`: assembles `notebooks/opensalt_vqcc_pipeline.ipynb`. It embeds the src modules after
+- `tools/build_notebook.py`: assembles `notebooks/opensalt_vqcc_pipeline.ipynb` (must stay under Kaggle's 1 MB; the build fails at 1,000,000 bytes). It embeds the src modules after
   cell `03_*`. Rerun it after any change to cells or modules.
 - `notebooks/vqcc_submission_pipeline_orig.ipynb`: the input notebook as received. It is reference only.
 - `data/` (gitignored): `data/competition` holds the verifiers, the Linux-only kickmix.so and the sample submission.

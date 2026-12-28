@@ -17,7 +17,7 @@ from pathlib import Path
 
 from stage_chem_c10 import (MASK, SELECTION, Loader, address_mask, affine_product, bits, choose_sparse,  # noqa: F401
                             combine, endpoints, erase_product, inputs, sha, solve, span, table_columns, unpack_data,
-                            verify_lines, RAW_WORDS)
+                            verify_lines, words_from_npz)
 
 C22_PICK = (2, 3, 4, 6, 8, 12)
 C22_ZIP = "14a931ed9be765c0d3ed8752003afe65a0aa79b17e9d54fc1a0d5892024fe1b8"
@@ -505,10 +505,11 @@ def compile_table(words, k, products, terms):
     return c
 
 
-def build(out_dir, picks=C22_PICK):
-    """Write angle_k_{k}.kmb for each k in picks; return {k: dict(sha256, expected, match, ccx, hmr, phase_errors)}."""
+def build(out_dir, words_raw, picks=C22_PICK):
+    """Write angle_k_{k}.kmb for each k in picks (``words_raw``: the table's angle words, from ``words_from_npz``);
+    return {k: dict(sha256, expected, match, ccx, hmr, phase_errors)}."""
     import kickmix as km
-    words = table_columns(RAW_WORDS)
+    words = table_columns(words_raw)
     cert = json.loads(PLAN_JSON)
     plans = {int(k): v for k, v in cert["tables"].items()}
     out_dir = Path(out_dir)
@@ -532,15 +533,11 @@ def cmd_chem_c22(a):
     """Rebuild the C22 loaders into a copy of a chemistry folder (``src``: submission.npz + 15 loaders) at ``out``.
     Refuses a table whose angle words are not C22's."""
     import shutil
-    import numpy as np
     src, out = Path(a['src']), Path(a['out'])
-    with np.load(src / 'submission.npz', allow_pickle=False) as z:
-        aw = z['angle_words']
-    if aw.astype('uint8').tobytes() != RAW_WORDS:
-        raise ValueError('chem_c22: the angle words differ from C22 (the loaders would not fit this table)')
+    raw = words_from_npz(src / 'submission.npz')
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(src, out)
-    res = build(out, tuple(a.get('picks', C22_PICK)))
+    res = build(out, raw, tuple(a.get('picks', C22_PICK)))
     return dict(out=str(out), loaders={str(k): v for k, v in res.items()},
                 match=all(v['match'] for v in res.values()))

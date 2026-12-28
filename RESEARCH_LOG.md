@@ -961,3 +961,10 @@ Own-lever checks this afternoon (all closed):
 * youich wada's three overlapping groups on chemistry tables 10 and 14: already three groups in Borrun's C10 plans.
 * Atakan Aldemir's / Areeb Ali's six-bit window in the dqi (1.5 -> 1.0 paid per shot): its opcode signature (40 to
   120 ops) occurs once in the 165,356,152-op stream of 8c412818 (offset 118,924,460), so there is no second site.
+
+## Dec 28 (evening): notebook over Kaggle's 1 MB limit; trimmed to 880 KB
+The built .ipynb was 1,496,301 bytes (1,412,905 already in the 33.98470 commit). Cut, with no score change above 1e-8:
+kozykappa's table delta (-342 KB; worth 0.25 on 243 M), the four-selector stage (-112 KB; every loader it improved is
+replaced by C22 / youich wada, and without its pass 2 it saves 0 CCX), the embedded angle words (-105 KB; read from
+the table's npz) and the C10 records for tables C22 replaces (-50 KB). Chemistry from V5: 243,084,921.216, 12,808 T,
+PASS. The build now fails at 1,000,000 bytes. Projection unchanged: ~34.0093.

@@ -15,9 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
 CELLS = ROOT / 'notebooks' / 'cells'
 SRC = ROOT / 'src' / 'opensalt'
 OUT = ROOT / 'notebooks' / 'opensalt_vqcc_pipeline.ipynb'
-MODULES = ['orecord_invsqrt', 'vqcc_lib', 'stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_v13', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_relayout', 'stage_dqi_square', 'stage_chem', 'stage_chem_selector', 'stage_chem_c10', 'stage_chem_c22', 'stage_chem_kozy', 'stage_chem_h2i', 'gpu', 'gpu_kernels']
+MODULES = ['orecord_invsqrt', 'vqcc_lib', 'stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_v13', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_relayout', 'stage_dqi_square', 'stage_chem', 'stage_chem_c10', 'stage_chem_c22', 'stage_chem_h2i', 'gpu', 'gpu_kernels']
 PACKAGES = ['chem_compiler', 'chem_codesign']   # embedded file by file under {PIPE}/<package>/ when present
 INSERT_AFTER = '03_'
+MAX_BYTES = 1_000_000   # Kaggle refuses a notebook of 1 MB or more: keep large data in datasets, not in the cells
 
 
 def lines(text):
@@ -72,8 +73,12 @@ def main(check=False):
           'nbformat': 4, 'nbformat_minor': 5}
     for i, c in enumerate(nb['cells']):
         c['id'] = f'cell-{i:02d}'
-    OUT.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + '\n')
-    print(f'wrote {OUT.relative_to(ROOT)}: {len(cells)} cells')
+    text = json.dumps(nb, indent=1, ensure_ascii=False) + '\n'
+    size = len(text.encode())
+    OUT.write_text(text)
+    print(f'wrote {OUT.relative_to(ROOT)}: {len(cells)} cells, {size:,} bytes (limit {MAX_BYTES:,})')
+    if size >= MAX_BYTES:
+        sys.exit(f'notebook is {size:,} bytes: Kaggle needs it under {MAX_BYTES:,}')
 
 
 if __name__ == '__main__':

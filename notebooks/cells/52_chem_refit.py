@@ -13,19 +13,6 @@ assert r0['status'] == 'PASS', r0
 CHEM_WIN = dict(name=best['name'], target=str(CHEM_DIR0), cost=float(r0['score']), result=r0, source=best['source'])
 verify_chem_dir = lambda d: lib('verify_chem', quiet=True, dir=str(d), salt=SALT)
 
-def propose_chem_selector(budget_s):
-    """Kirill Tymchishin's four-selector loader rebuild (V27): only when the winner carries the pinned V5 loaders.
-    Same words, same factor file; 3,217 -> 3,210 CCX per pass (12,856 -> 12,842 Toffolis)."""
-    if not chem_selector_applies(CHEM_WIN['target']):
-        return None
-    out = BUILD / 'chem_selector'
-    r = lib('chem_selector', dir=CHEM_WIN['target'], out=str(out))
-    save_json('chem_selector.json', r)
-    print('    chem_selector:', {k: r.get(k) for k in ('match', 'ccx_before', 'ccx', 'ops_before', 'ops', 'seconds')})
-    return dict(target=str(out), info=f"loaders CCX {r['ccx_before']} -> {r['ccx']} per pass, pins {r['match']}")
-
-CHEM_WIN = guarded('chem_selector', 'dfthcsos', CHEM_WIN, propose_chem_selector, verify_chem_dir)
-
 def propose_chem_c10(budget_s):
     """Borrun's C10 loaders 5, 10 and 14 and youich wada's loaders 9 and 13 (one CCX fewer per pass each than Kirill
     Tymchishin's), rebuilt from their construction records; same angle words: 3,210 -> 3,205 CCX per pass."""
@@ -53,19 +40,6 @@ def propose_chem_c22(budget_s):
     return dict(target=str(out), info=f"C22 loaders 2/3/4/6/8/12, pins {r['match']}")
 
 CHEM_WIN = guarded('chem_c22', 'dfthcsos', CHEM_WIN, propose_chem_c22, verify_chem_dir)
-
-def propose_chem_kozy(budget_s):
-    """kozykappa's refinement of W and H2_I on Atakan Aldemir's four-selector table (angles unchanged)."""
-    npz = Path(CHEM_WIN['target']) / 'submission.npz'
-    if not npz.is_file() or sha(npz) != CHEM_KOZY_BASE_SHA:
-        return None
-    out = BUILD / 'chem_kozy'
-    r = lib('chem_kozy', src=CHEM_WIN['target'], out=str(out))
-    save_json('chem_kozy.json', r)
-    print('    chem_kozy:', {k: r.get(k) for k in ('sha256', 'match', 'entries_changed')})
-    return dict(target=str(out), info=f"kozykappa table {r['sha256'][:8]}, pins {r['match']}")
-
-CHEM_WIN = guarded('chem_kozy', 'dfthcsos', CHEM_WIN, propose_chem_kozy, verify_chem_dir)
 
 def propose_chem(budget_s):
     out = BUILD / 'chem_optimized'

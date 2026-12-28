@@ -174,3 +174,14 @@ official cost 243,616,337.3459761 (PASS, 405 qubits), the same as Atakan Aldemir
   Toffolis (3,193 per pass), 405 qubits, PASS 78,016 shots; the same cost goodpjw2008 reports for the 34.0078 sets.
 * Checked and not taken: youich wada's three-group trick on tables 10 and 14 (Borrun's C10 plans there already use
   three groups); kozykappa's newest table refit (-0.248 on 243 M, ~1e-9 relative).
+
+### Dec 28 (evening): trimmed for Kaggle's 1 MB notebook limit (1,496,301 -> 880,323 bytes)
+* `stage_chem_kozy` removed (its 326 KB XOR delta bought 0.25 on 243,084,921, ~1e-8 points); the notebook ships 0fd9ad9c.
+* `stage_chem_selector` removed: its only CCX savings were pass 2 on tables 2, 3, 4, 6, 8, 9, 12, all now replaced by
+  C22 and youich wada's loader 9; without pass 2 it saves 0 CCX (3,217 -> 3,217), so the guard would reject it.
+  Loaders 0, 1, 7, 11 stay the V5 bytes (same CCX as Kirill Tymchishin's).
+* `stage_chem_c10` no longer embeds the angle words (read from the table's submission.npz and checked against
+  WORD_SHA), and keeps only the records for tables 5, 10, 14 plus youich wada's plans for 9 and 13.
+* Chain checked here from the V5 set: 243,995,920.296 -> C10 243,768,170.526 -> C22 **243,084,921.21589798**
+  (12,808 T, PASS); with the kozykappa table it was 243,084,920.968 (1.0e-9 relative).
+* `tools/build_notebook.py` now fails at 1,000,000 bytes.

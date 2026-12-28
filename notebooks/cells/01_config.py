@@ -87,8 +87,6 @@ C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc145
 INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v5')
 # Borrun's C22 loaders (stage_chem_c22): one CCX fewer per pass each than C10 on tables 2, 3, 4, 6, 8 and 12.
 C22_LOADERS = {2: '689bbcf3', 3: '65abed4b', 4: 'a87f838e', 6: '21f6e6fa', 8: '2c847004', 12: '034b58c5'}   # sha256 prefixes
-# kozykappa's coefficient refinement (stage_chem_kozy) applies only to Atakan Aldemir's four-selector table.
-CHEM_KOZY_BASE_SHA = '0fd9ad9c1d4ad2d4a29a2347d23c9231e0cbb806f90de6d29512e3166f3d3881'
 
 # ---- FAST mode (the default): a run of ~10-20 minutes instead of hours ------------------------------------------
 # A file whose full official run is public (every shot, default salt, the same verifier SHA-256) is not re-run: its
@@ -257,12 +255,10 @@ CHEM_PARALLEL = WORKERS         # chemistry verifier runs in parallel (one core 
 # drops; otherwise the current winner stays. A stage is skipped when its budget would eat the reserve for the final
 # full-shot verification.
 STAGES = {   # minutes = budget; measured locally on 10 cores: chem ~1 min, invsqrt ~1-2 min, dqi ~2.5 min (x2-3 on Kaggle)
-    'chem_selector':     dict(on=True, minutes=3),    # Stage 2-: Kirill Tymchishin four-selector loaders, -14 T
     'chem_optimize':     dict(on=True, minutes=15),   # Stage 2a: cheaper same-word loaders, peephole, brot/J probes
     'chem_weight_refit': dict(on=True, minutes=10),   # Stage 2b: orecord's fixed-word W/H2_I refit
     'chem_c10':          dict(on=True, minutes=3),    # Stage 2-': Borrun C10 loaders 5/10/14 + youich wada 9/13, -10 T
     'chem_c22':          dict(on=True, minutes=3),    # Stage 2-'': Borrun C22 loaders 2/3/4/6/8/12, -24 T
-    'chem_kozy':         dict(on=True, minutes=3),    # Stage 2-''': kozykappa coefficient refinement (0fd9ad9c)
     'chem_compile':      dict(on=True, minutes=5),    # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
     'chem_h2i_refit':    dict(on=True, minutes=3),    # Stage 2d: H2_I-only SLSQP refit, lambda_eff -6.4e-14 (tie-break)
     'invsqrt_parity':    dict(on=True, minutes=3),    # Stage 3a: V30 carry reuse (kozykappa V36 + Atakan V6), -0.375 T
@@ -281,7 +277,7 @@ GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without C
 # the guard keeps a candidate only if the official verifier passes with a strictly lower cost). Off in FAST:
 # dqi_optimize (it edits Tony Li's generator build, which FAST skips, never the winning dqi file) and the GPU stages
 # (research reports, never a submission file).
-FAST_STAGE_MINUTES = {'chem_selector': 3, 'chem_c10': 3, 'chem_c22': 3, 'chem_kozy': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
+FAST_STAGE_MINUTES = {'chem_c10': 3, 'chem_c22': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
                       'chem_h2i_refit': 3,
                       'invsqrt_parity': 3, 'invsqrt_shared': 3, 'invsqrt_v13': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
 if FAST:

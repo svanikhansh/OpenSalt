@@ -42,8 +42,9 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   the 33.96846 board score of this set.
 * **Kirill Tymchishin** (kirilltym): "Quantum Circuits | Exact Gauge + 5-Word QROM" (V27), whose notebook names
   **Syed Asad Ali** as the original circuit builder: its grouped-parity and four-selector rebuild of the 15 chemistry
-  loaders (12,856 -> 12,842 Toffolis per forward + reverse pass) is rebuilt byte-for-byte by `stage_chem_selector.py`,
-  which carries its compiler (code cells 6-18), fitted GF(2) tables and hash pins unchanged.
+  loaders (12,856 -> 12,842 Toffolis per forward + reverse pass) was rebuilt byte-for-byte here until Dec 28; Borrun's
+  C10 and C22 loaders and youich wada's now replace every loader it improved, so the stage left the notebook (which
+  must stay under Kaggle's 1 MB limit). Borrun's and youich wada's plans start from its four-selector loaders.
 * **Atakan Aldemir**: "QCC: One Square, Two XOR Networks" V2 (33.98249) and "QCC: Phase Checks and Shorter XOR
   Networks" V12, whose notebooks name **Syed Asad Ali** as the original circuit builder. The one-square dqi decoder
   (14a1e38b: one squaring at the field boundary of his V5 decoder, the 64-way conditional phase table proved on every
@@ -79,8 +80,9 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   (3,193 CCX per pass); **Areeb Ali** ("QAI | Hidden Costs of Quantum Circuits | 34.00784"), **goodpjw2008** and
   **Kydyrbek Kozykorpesh** showed that set on the board with Atakan Aldemir's V4 inverse.
 * **Kydyrbek Kozykorpesh** (kozykappa): "VQCC | Early Phase & Shared XOR": his refinement of the chemistry weights
-  and identity coefficients on Atakan Aldemir's table (0fd9ad9c -> 31f132eb, angles unchanged), carried unchanged as
-  his stored XOR delta in `stage_chem_kozy.py`. **banany338** ("VQCC 33.643 Explained", 33.98470) and **youdai0429**
+  and identity coefficients on Atakan Aldemir's table (0fd9ad9c -> 31f132eb, angles unchanged), shipped by our Dec 28
+  morning version; it moved the chemistry cost by 0.25 in 243 M (~1e-8 points), so its 326 KB delta left the notebook
+  for the 1 MB limit and the notebook ships Atakan Aldemir's 0fd9ad9c. **banany338** ("VQCC 33.643 Explained", 33.98470) and **youdai0429**
   showed the combined set on the board.
 * **Vladislav Lavrentev** (lightningv08): "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23, the dqi decoder e00da566
   (DQI product routing, early writes, reuse before reset and rank-four caches), built on Atakan Aldemir's hybrid DQI

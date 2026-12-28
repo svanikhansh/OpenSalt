@@ -46,13 +46,28 @@
    "kind": "history"
   },
   {
-   "build": "Top public, Areeb Ali offset on One Square",
+   "build": "Areeb Ali offset on One Square",
    "score": 33.98255,
    "kind": "public"
   },
   {
    "build": "OpenSalt, 27 Dec (One Square V2 set)",
    "score": 33.98249,
+   "kind": "history"
+  },
+  {
+   "build": "banany338, One Square V3 + youich wada loader 13",
+   "score": 33.9847,
+   "kind": "public"
+  },
+  {
+   "build": "Top public, Areeb Ali 34.00784 set (C22 loaders, V4 inverse)",
+   "score": 34.00784,
+   "kind": "public"
+  },
+  {
+   "build": "OpenSalt, 28 Dec (Areeb Ali offset set)",
+   "score": 33.98255,
    "kind": "ours"
   }
  ],
@@ -92,6 +107,10 @@
   {
    "label": "Source",
    "value": "Kaggle public leaderboard and notebooks, 27 Dec: our submission 60566790 (Atakan Aldemir \"One Square, Two XOR Networks\" V2 set: dqi 14a1e38b, V12 inverse 0ee2e5dc, Borrun C10 loaders) scored 33.98249; Areeb Ali \"33.98255\" (dqi 8c412818 on the same set)"
+  },
+  {
+   "label": "Source",
+   "value": "Kaggle public leaderboard and notebooks, 28 Dec 14:28 UTC: our submission 60591259 (Areeb Ali dqi 8c412818 on the One Square V2 set) 33.98255; banany338 \"VQCC 33.643 Explained\" V51 33.98470; Areeb Ali \"QAI | Hidden Costs of Quantum Circuits | 34.00784\" (Atakan Aldemir One Square V4 inverse 080e695f, Borrun C22 + youich wada loaders, dqi 8c412818)"
   }
  ]
 }

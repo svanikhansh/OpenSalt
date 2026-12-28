@@ -34,6 +34,21 @@
    "step": "V12 shared products",
    "cost": 58537.84,
    "why": "Borrun's E1073 middle and Atakan Aldemir's shared-product entry and return: 1,387.000 Toffolis per shot"
+  },
+  {
+   "step": "V3 sign move",
+   "cost": 58535.57,
+   "why": "when b340 and b399 are both one, take the second high-bit update with a 33-term certified sign: -1/16 Toffoli per shot"
+  },
+  {
+   "step": "V4 second route",
+   "cost": 58535.04,
+   "why": "a second pair of parities covers 1/16 more of the shots: -1/64"
+  },
+  {
+   "step": "V5 kept carry",
+   "cost": 58527.68,
+   "why": "keep the first carry until the last is cleared and write the fourth carry straight into the sum: -13/64; 1,386.718 Toffolis per shot"
   }
  ],
  "meta": [
@@ -52,6 +67,10 @@
   {
    "label": "Source",
    "value": "RESEARCH_LOG.md 27 Dec later (full official check of 0ee2e5dc, 200,540,928 shots)"
+  },
+  {
+   "label": "Source",
+   "value": "RESEARCH_LOG.md 28 Dec (full official checks of 530d96b0 and 87e4377f, 200,540,928 shots; 080e695f from Atakan Aldemir's notebook)"
   }
  ]
 }

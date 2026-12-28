@@ -3,16 +3,16 @@
   {
    "task": "invsqrt",
    "reference_cost": 2076774.233715282,
-   "our_cost": 58537.84238819666,
-   "public_cost": 58537.84238819666,
+   "our_cost": 58527.6780648322,
+   "public_cost": 58535.03937558169,
    "qubits": 36,
-   "toffolis": 1387.0,
+   "toffolis": 1386.718,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dqi",
    "reference_cost": 24439474177519.598,
-   "our_cost": 304325687435.0803,
+   "our_cost": 304325617949.46234,
    "public_cost": 304325617949.46234,
    "qubits": 900,
    "toffolis": 315389.16,
@@ -21,10 +21,10 @@
   {
    "task": "dfthcsos",
    "reference_cost": 3355599588.3155365,
-   "our_cost": 243616337.3459761,
-   "public_cost": 243616337.3459761,
+   "our_cost": 243084921.21589798,
+   "public_cost": 243084921.21589798,
    "qubits": 405,
-   "toffolis": 12836,
+   "toffolis": 12808,
    "unit": "T (Toffolis)"
   }
  ],
@@ -48,6 +48,10 @@
   {
    "label": "Source",
    "value": "27 Dec (later): local official runs. Ours: the 33.98249 board set (invsqrt 0ee2e5dc, 200,540,928 shots; dqi 14a1e38b, 0 failures; chemistry with C10 loaders 5/10/14). Top public (33.98255): the same with Areeb Ali's dqi 8c412818 (0 failures)"
+  },
+  {
+   "label": "Source",
+   "value": "28 Dec: local official runs of the notebook set (invsqrt 87e4377f Atakan Aldemir One Square V5, 200,540,928 shots; dqi 8c412818, 0 failures; chemistry C10 + C22 + youich wada loaders, 12,808 T) against the 34.00784 top public set (invsqrt 080e695f at 58,535.03938 from Atakan Aldemir's notebook; same dqi and chemistry); RESEARCH_LOG.md Dec 28"
   }
  ]
 }

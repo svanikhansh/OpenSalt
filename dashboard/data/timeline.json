@@ -62,12 +62,26 @@
    "score": 33.98255,
    "kind": "projected",
    "note": "The notebook now rebuilds all of these byte for byte, plus Areeb Ali's phase offset on the decoder (8c412818), whose board draw is 33.98255. Full official checks of every file match the published receipts."
+  },
+  {
+   "date": "2026-12-28",
+   "label": "Areeb Ali offset set",
+   "score": 33.98255,
+   "kind": "board",
+   "note": "Submitted Areeb Ali's phase offset on the one-square decoder (8c412818) with the One Square V2 inverse and chemistry. Our best on the board."
+  },
+  {
+   "date": "2026-12-28",
+   "label": "C22 loaders + V5 inverse",
+   "score": 34.0093,
+   "kind": "projected",
+   "note": "The notebook now rebuilds Borrun's C22 loaders and youich wada's loaders 9 and 13 (3,193 Toffolis per loader pass), and Atakan Aldemir's One Square V5 inverse (87e4377f, 1,386.718 Toffolis per shot), which no board set uses yet. Projected from the 34.00784 board set and the full official invsqrt check."
   }
  ],
  "meta": [
   {
    "label": "Source",
-   "value": "RESEARCH_LOG.md sessions 1-5 and 25 Dec; public leaderboard for notebook Versions 10 and 11; 26 Dec projection from the official verifier costs; 27 Dec projection from the official verifier costs; 27 Dec board (submission 60566790) and Areeb Ali's board score"
+   "value": "RESEARCH_LOG.md sessions 1-5 and 25 Dec; public leaderboard for notebook Versions 10 and 11; 26 Dec projection from the official verifier costs; 27 Dec projection from the official verifier costs; 27 Dec board (submission 60566790) and Areeb Ali's board score; 28 Dec board (submission 60591259) and projection from Areeb Ali's 34.00784 board score with the V5 invsqrt ratio"
   }
  ]
 }

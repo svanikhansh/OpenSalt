@@ -14,7 +14,7 @@
   },
   {
    "part": "Angle loaders",
-   "toffolis": 6434
+   "toffolis": 6386
   }
  ],
  "meta": [
@@ -25,6 +25,10 @@
   {
    "label": "Source",
    "value": "official verifier on the V2 set (goodpjw2008 kink): angles_T 6,434, T 12,856"
+  },
+  {
+   "label": "Source",
+   "value": "official verifier on the 28 Dec notebook set (C10 + C22 + youich wada loaders): angles_T 6,386 (3,193 per pass), T 12,808"
   }
  ]
 }

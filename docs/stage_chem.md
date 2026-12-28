@@ -161,3 +161,16 @@ official cost 243,616,337.3459761 (PASS, 405 qubits), the same as Atakan Aldemir
   float64 bits), byte-identical to 31f132eb.
 * Chain from the chem_selector winner (Kirill loaders + 0fd9ad9c): -> C10 + 13 -> kozykappa = 243,578,378.80265492,
   12,834 Toffolis, PASS; all 16 chemistry members equal the 33.98470 public set.
+
+### Dec 28 (later): Borrun's C22 loaders and youich wada's loader 9 (3,193 CCX per pass)
+* `stage_chem_c22` (new, guarded after chem_c10): Borrun's C22 records for tables 2, 3, 4, 6, 8 and 12. The 24 mixed
+  products become (a + M_ps)(b + M_p1 or M_p0 + M_p1 A + M_ps B), reusing earlier products, so 40 of the 76 rows of
+  column p_s are direct and the other 36 fit into three overlapping masks: 82 -> 81 stored products, one CCX fewer per
+  loader (204 -> 202, 199 -> 197 for table 3). All six KMBs byte-identical to C22 (689bbcf3, 65abed4b, a87f838e,
+  21f6e6fa, 2c847004, 034b58c5); 0 phase errors on all 2,438 address-direction pairs each.
+* `stage_chem_c10` now also builds youich wada's G131 plan for table 9 (three overlapping groups of 19, 20, 12):
+  198 -> 197 CCX, byte-identical to 4e5a7d8c.
+* Chain on our shipped set (Kirill loaders + 31f132eb): C10 + 9 + 13 -> C22 = **243,084,920.9680851**, 12,808
+  Toffolis (3,193 per pass), 405 qubits, PASS 78,016 shots; the same cost goodpjw2008 reports for the 34.0078 sets.
+* Checked and not taken: youich wada's three-group trick on tables 10 and 14 (Borrun's C10 plans there already use
+  three groups); kozykappa's newest table refit (-0.248 on 243 M, ~1e-9 relative).

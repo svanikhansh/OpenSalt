@@ -54,6 +54,10 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   around **Borrun**'s E1073 middle section (124b6f0b), which it carries as he does (an xz-compressed binary). His
   One Square V3 sign move (530d96b0: when b340 and b399 are both one, route through the second high-bit update with
   a 33-term certified sign, -1/16 expected Toffoli per shot) is applied by the same module with his edits unchanged.
+  So are his One Square V4 second route (080e695f: the identity (a+b)(a+c+d) + (a+b+c)(a+b+d) + b = ab + cd lets the
+  same route cover a further 1/16 of shots, -1/64) and V5 kept carry (87e4377f: q25 stays live until q35 is cleared
+  and the fourth carry is written straight into q28 when m546 = m610, -13/64), his code cells 22 and 24, including his
+  local 8,192 x 1,024 carry replay.
 * **Areeb Ali** (areebbb): "33.98255", the conditional phase offset on the one-square decoder (8c412818: the 64
   branch costs [0,2,2,2] -> [0,1,2,1] per group of 16), applied by `stage_dqi_square.py` with his rebuild code.
   **Kydyrbek Kozykorpesh** (kozykappa)'s "Early Phase, Shared XOR" holds the full receipts we matched.
@@ -65,7 +69,15 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   Atakan Aldemir chose those three loaders over Kirill Tymchishin's.
 * **youich wada** (youichwada): "VQCC 33.98422 | V33 Quotient 3-Group DFTHC", whose notebook names **Syed Asad Ali**
   as the original circuit builder: his three-overlapping-group plan for chemistry loader 13 (ff1d1871, 199 -> 198
-  CCX), carried unchanged in `stage_chem_c10.py` and compiled with Borrun's code.
+  CCX), carried unchanged in `stage_chem_c10.py` and compiled with Borrun's code. His "VQCC 33.98608 | V33 Dual
+  3-Group DFTHC" (G131) plan for loader 9 (4e5a7d8c, 198 -> 197 CCX), carried and compiled the same way.
+* **Borrun**: "C22 | 33.9915 | How Eight Rows Saved a Toffoli Gate", whose notebook names **Syed Asad Ali** as the
+  original circuit builder: chemistry loaders 2, 3, 4, 6, 8 and 12 (triangular mixed products, so 40 of the 76 rows of
+  one exceptional column are handled directly and the other 36 fit into three overlapping masks: one CCX fewer each)
+  are rebuilt byte-for-byte by `stage_chem_c22.py`, which carries his construction records and generator code
+  unchanged. **varianceofx**, **Moran Zavdi** and **manwithacat** first combined C22 with youich wada's loaders 9 and 13
+  (3,193 CCX per pass); **Areeb Ali** ("QAI | Hidden Costs of Quantum Circuits | 34.00784"), **goodpjw2008** and
+  **Kydyrbek Kozykorpesh** showed that set on the board with Atakan Aldemir's V4 inverse.
 * **Kydyrbek Kozykorpesh** (kozykappa): "VQCC | Early Phase & Shared XOR": his refinement of the chemistry weights
   and identity coefficients on Atakan Aldemir's table (0fd9ad9c -> 31f132eb, angles unchanged), carried unchanged as
   his stored XOR delta in `stage_chem_kozy.py`. **banany338** ("VQCC 33.643 Explained", 33.98470) and **youdai0429**

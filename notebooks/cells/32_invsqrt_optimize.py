@@ -20,15 +20,15 @@ INV_WIN = guarded('invsqrt_parity', 'invsqrt', INV_WIN, propose_invsqrt_parity,
 
 def propose_invsqrt_shared(budget_s):
     """Atakan Aldemir's V12 inverse: Borrun's E1073 middle (a prebuilt binary carried in stage_invsqrt_shared) with
-    entry and return networks whose rotations share products (6e067667 -> 0ee2e5dc), then his V3 sign move
-    (-> 530d96b0): 1,386.9375 expected Toffolis."""
+    entry and return networks whose rotations share products (6e067667 -> 0ee2e5dc), then his One Square edits: V3 sign
+    move and V4 second route (-> 080e695f, 1,386.921875), V5 kept carry (-> 87e4377f): 1,386.71875 expected Toffolis."""
     if not ALLOW_PREBUILT_BINARIES or sha(INV_WIN['target']) != INV_V13_SOURCE_SHA:
         return None
-    out = INV_DIR / 'v12_sign_move.kmb'
-    r = lib('invsqrt_shared', src=INV_WIN['target'], out=str(out))
+    out = INV_DIR / 'v12_one_square_v5.kmb'
+    r = lib('invsqrt_shared', src=INV_WIN['target'], out=str(out), patch=INV_SHARED_PATCH)
     save_json('invsqrt_shared.json', r)
     print('    invsqrt V12:', {k: r.get(k) for k in ('sha256', 'match', 'num_qubits', 'toffoli_saved')})
-    return dict(target=str(out), info=f"V12 + sign move, -{r.get('toffoli_saved')} Toffoli/shot, sha {r['sha256'][:8]}")
+    return dict(target=str(out), info=f"V12 + One Square {INV_SHARED_PATCH}, -{r.get('toffoli_saved')} Toffoli/shot, sha {r['sha256'][:8]}")
 
 INV_WIN = guarded('invsqrt_shared', 'invsqrt', INV_WIN, propose_invsqrt_shared,
                   lambda t: lib('screen_invsqrt', path=t, workers=WORKERS, salt=SALT))

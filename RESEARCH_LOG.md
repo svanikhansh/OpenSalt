@@ -943,3 +943,21 @@ manwithacat 33.98432 (same chemistry, 8c412818, 0ee2e5dc); youich wada 33.98422 
   243,578,378.80265492, 12,834 T, PASS; all 16 members equal banany338's.
 * Projection with Areeb Ali's dqi 8c412818 (its board draw unchanged): 33.98255 x the invsqrt and chemistry ratios =
   **33.98476** (14a1e38b: 33.98470, as on the board).
+
+## Dec 28 (afternoon): 34.0078 public sets ported; V5 inverse taken ahead of the board
+Board 14:28 UTC: 5,920 teams; us 33.98255 (rank 917); bronze 34.00684, silver 34.00905, top 38.08534. New public sets
+(scratchpad `nb28/`): Areeb Ali 34.00784, goodpjw2008 v47 ~34.00784, kozykappa 34.00778, Atakan Aldemir One Square V4
+34.00778. How they moved +0.025 in a day: every one is a member-by-member recombination, no new decoder:
+* **chemistry 3,207 -> 3,193 CCX per pass** = Borrun's C22 (six tables, -12) + youich wada's G131 loaders 9 and 13
+  (-2). Ported: `stage_chem_c22` (new) and loader 9 in `stage_chem_c10`; 243,084,920.968, 12,808 T, PASS.
+* **invsqrt 530d96b0 -> 080e695f** (Atakan V4, -1/64). Taken one step further: his V5 87e4377f (-13/64 more) is in his
+  notebook but in no board set yet. Ported in `stage_invsqrt_shared` (default 'v5'); full run PASS 58,527.67806.
+* dqi unchanged (Areeb Ali 8c412818; 14a1e38b drew ~1.7 T/shot worse on the board, per goodpjw2008).
+Projection: 34.00784 x (58,535.039 / 58,527.678)^(1/3) = **~34.0093** (the board's invsqrt draw differs from the default
+salt by ~0.03 in cost, ~2e-6 in score), above today's silver line 34.00905 if it holds.
+
+Own-lever checks this afternoon (all closed):
+* V5 on the other half (m546 != m610): impossible with Z/CZ at 36 qubits (see docs/stage_invsqrt.md).
+* youich wada's three overlapping groups on chemistry tables 10 and 14: already three groups in Borrun's C10 plans.
+* Atakan Aldemir's / Areeb Ali's six-bit window in the dqi (1.5 -> 1.0 paid per shot): its opcode signature (40 to
+  120 ops) occurs once in the 165,356,152-op stream of 8c412818 (offset 118,924,460), so there is no second site.

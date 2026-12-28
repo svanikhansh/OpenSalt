@@ -80,8 +80,13 @@ DQI_SQUARE = os.environ.get('VQCC_DQI_SQUARE', '1') != '0'
 # Borrun's C10 loaders that beat Kirill Tymchishin's (stage_chem_c10): angle_k -> sha256.
 C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc1453a4',
                10: '7fd7ea1f9611cbcad060d519039c67587e9b72f232ef518268904f8c9dc3d5c8',
+               9: '4e5a7d8cd1648eae779125d7a28fbf351f5aec8e0fe26482109d4467a1b4244b',    # youich wada's V33 plan (G131)
                13: 'ff1d1871ae3f2b200e8a6c2d08100ce31899e86adb071454ce5d457bd42274f1',   # youich wada's V33 plan
                14: '8cb3696d08b6fef4a48e70d6fad1af6f15706bed398e7490b60cf5c8c38fb4c3'}
+# Atakan Aldemir's One Square edits applied on V12 by stage_invsqrt_shared: 'v3' (530d96b0), 'v4' (080e695f), 'v5' (87e4377f).
+INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v5')
+# Borrun's C22 loaders (stage_chem_c22): one CCX fewer per pass each than C10 on tables 2, 3, 4, 6, 8 and 12.
+C22_LOADERS = {2: '689bbcf3', 3: '65abed4b', 4: 'a87f838e', 6: '21f6e6fa', 8: '2c847004', 12: '034b58c5'}   # sha256 prefixes
 # kozykappa's coefficient refinement (stage_chem_kozy) applies only to Atakan Aldemir's four-selector table.
 CHEM_KOZY_BASE_SHA = '0fd9ad9c1d4ad2d4a29a2347d23c9231e0cbb806f90de6d29512e3166f3d3881'
 
@@ -101,6 +106,10 @@ TRUSTED_VERIFIER_SHA = {
     'dqi': ('dqi/verify_submission_dqi.py', 'f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65'),
 }
 TRUSTED = {   # sha256 -> the published full official result
+    '87e4377fa186616767bd83713a7bd747f8566c399d258aa5e5944ef3f568e11a': dict(
+        task='invsqrt', score=58527.6780648322, num_qubits=36, toffoli_count=1386.7177766375949,
+        verified_shots=200540928, note='Atakan Aldemir One Square V5 (V4 second route + kept carry) on V12 0ee2e5dc, by '
+        'stage_invsqrt_shared; OpenSalt full run Dec 28, worst tolerance 0.998744 at x=957 (verifier ddef520d)'),
     '530d96b0a8bfa087845f45ce9cd39a42fd1e5fbd215db3cdb3e08ecf0362e662': dict(
         task='invsqrt', score=58535.56863327018, num_qubits=36, toffoli_count=1386.9370716585095,
         verified_shots=200540928, note='Atakan Aldemir One Square V3 sign move on V12 0ee2e5dc, by stage_invsqrt_shared; '
@@ -230,7 +239,10 @@ TOP_PUBLIC = dict(
 # set, and our submission 60566790); Areeb Ali's phase offset on that dqi (8c412818): 33.98255.
 # Dec 28: banany338's 33.98470 set = Atakan Aldemir's One Square V3 (dqi 14a1e38b, sign-moved inverse 530d96b0) +
 # youich wada's loader 13 + kozykappa's table; with Areeb Ali's dqi (8c412818) it projects to 33.98476.
-BEST_PUBLIC = dict(name='banany338: One Square V3 inverse, youich wada loader 13, kozykappa table', lb=33.98470)
+# Dec 28 (later): Areeb Ali's 34.00784 set = Atakan Aldemir's One Square V4 (inverse 080e695f, second route, -1/64) +
+# Borrun's C22 loaders 2/3/4/6/8/12 + youich wada's loaders 9 and 13 (3,193 CCX per pass) + kozykappa's table, with
+# Areeb Ali's dqi 8c412818. Atakan Aldemir's V5 inverse (87e4377f, kept carry, -13/64) is not in any board set yet.
+BEST_PUBLIC = dict(name='Areeb Ali: One Square V4 inverse, C22 + youich wada loaders, dqi 8c412818', lb=34.00784)
 # Vladislav Lavrentev, "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23: holds the DQI_PREFER decoder (attach its output).
 LAVRENTEV_ROOT = INPUT / 'notebooks' / 'lightningv08' / '33-94229-15-loaders-6-fewer-toffolis'
 EXTRA_CANDIDATE_ROOTS = [OPENSALT_INPUTS, *TOP_PUBLIC['roots'], LAVRENTEV_ROOT, 'auto']
@@ -248,12 +260,13 @@ STAGES = {   # minutes = budget; measured locally on 10 cores: chem ~1 min, invs
     'chem_selector':     dict(on=True, minutes=3),    # Stage 2-: Kirill Tymchishin four-selector loaders, -14 T
     'chem_optimize':     dict(on=True, minutes=15),   # Stage 2a: cheaper same-word loaders, peephole, brot/J probes
     'chem_weight_refit': dict(on=True, minutes=10),   # Stage 2b: orecord's fixed-word W/H2_I refit
-    'chem_c10':          dict(on=True, minutes=3),    # Stage 2-': Borrun C10 loaders 5/10/14 + youich wada 13, -8 T
-    'chem_kozy':         dict(on=True, minutes=3),    # Stage 2-'': kozykappa coefficient refinement (0fd9ad9c)
+    'chem_c10':          dict(on=True, minutes=3),    # Stage 2-': Borrun C10 loaders 5/10/14 + youich wada 9/13, -10 T
+    'chem_c22':          dict(on=True, minutes=3),    # Stage 2-'': Borrun C22 loaders 2/3/4/6/8/12, -24 T
+    'chem_kozy':         dict(on=True, minutes=3),    # Stage 2-''': kozykappa coefficient refinement (0fd9ad9c)
     'chem_compile':      dict(on=True, minutes=5),    # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
     'chem_h2i_refit':    dict(on=True, minutes=3),    # Stage 2d: H2_I-only SLSQP refit, lambda_eff -6.4e-14 (tie-break)
     'invsqrt_parity':    dict(on=True, minutes=3),    # Stage 3a: V30 carry reuse (kozykappa V36 + Atakan V6), -0.375 T
-    'invsqrt_shared':    dict(on=True, minutes=3),    # Stage 3a'': Atakan V12 on Borrun E1073 + V3 sign move, -1.34 T
+    'invsqrt_shared':    dict(on=True, minutes=3),    # Stage 3a'': Atakan V12 on Borrun E1073 + One Square V3-V5, -1.56 T
     'invsqrt_v13':       dict(on=True, minutes=3),    # Stage 3a': Atakan Aldemir V13 cyclic routing, -1/32 T
     'invsqrt_optimize':  dict(on=True, minutes=30),   # Stage 3: peephole/MBU, qubit merge, rotation LP + drops
     'invsqrt_carry':     dict(on=True, minutes=15),   # Stage 3b: region / T-group phase resynthesis (0 found on 19ac00a3)
@@ -268,7 +281,7 @@ GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without C
 # the guard keeps a candidate only if the official verifier passes with a strictly lower cost). Off in FAST:
 # dqi_optimize (it edits Tony Li's generator build, which FAST skips, never the winning dqi file) and the GPU stages
 # (research reports, never a submission file).
-FAST_STAGE_MINUTES = {'chem_selector': 3, 'chem_c10': 3, 'chem_kozy': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
+FAST_STAGE_MINUTES = {'chem_selector': 3, 'chem_c10': 3, 'chem_c22': 3, 'chem_kozy': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
                       'chem_h2i_refit': 3,
                       'invsqrt_parity': 3, 'invsqrt_shared': 3, 'invsqrt_v13': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
 if FAST:

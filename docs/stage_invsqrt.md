@@ -148,3 +148,17 @@ b399 are both one (1/4 of shots), the circuit now takes the second one; the sign
 certificate at fixed KMX cuts (b1500 holds the choice while b399 is temporarily flipped). Expected paid gates in the
 branch 16.25 -> 16: -1/16 per shot. `stage_invsqrt_shared` applies his edits after V12 (`patch`, on by default):
 1,386.9375 expected Toffolis, 32,914 instructions, 36 qubits, byte-identical to 530d96b0.
+
+### Dec 28 (later): Atakan Aldemir's One Square V4 and V5 (080e695f, 87e4377f)
+* V4 (his cell 22): the two CCX gates feeding q33 are rewritten with (a+b)(a+c+d) + (a+b+c)(a+b+d) + b = ab + cd, so
+  the first intermediate product changes and another sign can be paid with CZ: the V3 route now also covers b399 = 1,
+  b340 = b315 = 0, b324 = b638 (b1501, 1/16 of shots): -1/64. 1,386.921875 expected Toffolis.
+* V5 (his cell 24): in the expensive branch q25 is kept until q35 is cleared, and when m546 = m610 (selector b1503)
+  the fourth carry is written straight into q28, which removes the later conditional CCZ on half of those shots:
+  -13/64. His local replay (8,192 data assignments x 1,024 control/measurement cases) runs in `carry_v5`.
+* `stage_invsqrt_shared` takes `patch` = 'v3' | 'v4' | 'v5' (config INV_SHARED_PATCH, default 'v5'); both rebuilds
+  are byte-identical. Full official run of V5 here: **PASS 58,527.6780648322**, 1,386.71778 Toffolis/shot, 200,540,928
+  shots, worst 0.998744 at x = 957 (V4 at the default salt: 58,535.03938 in his notebook). TRUSTED entry added.
+* Extending V5 to the m546 != m610 half was priced and killed: the bracket t(D+E) + DE needs ABE with E gone after
+  the CCX; with the two wires q19, q28 and one CCX the AB-free part of the span is D+E, not D, so no CX schedule pays it
+  with Z/CZ alone. It needs a 37th qubit (2.8%) or a CCZ, which is what V5 keeps.

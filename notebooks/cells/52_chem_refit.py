@@ -27,8 +27,8 @@ def propose_chem_selector(budget_s):
 CHEM_WIN = guarded('chem_selector', 'dfthcsos', CHEM_WIN, propose_chem_selector, verify_chem_dir)
 
 def propose_chem_c10(budget_s):
-    """Borrun's C10 loaders 5, 10 and 14 and youich wada's loader 13 (one CCX fewer per pass each than Kirill
-    Tymchishin's), rebuilt from their construction records; same angle words: 3,210 -> 3,206 CCX per pass."""
+    """Borrun's C10 loaders 5, 10 and 14 and youich wada's loaders 9 and 13 (one CCX fewer per pass each than Kirill
+    Tymchishin's), rebuilt from their construction records; same angle words: 3,210 -> 3,205 CCX per pass."""
     if all((Path(CHEM_WIN['target']) / f'angle_k_{k}.kmb').is_file() and
            sha(Path(CHEM_WIN['target']) / f'angle_k_{k}.kmb') == h for k, h in C10_LOADERS.items()):
         return None   # already C10
@@ -36,9 +36,23 @@ def propose_chem_c10(budget_s):
     r = lib('chem_c10', src=CHEM_WIN['target'], out=str(out))
     save_json('chem_c10.json', r)
     print('    chem_c10:', {k: (v['ccx'], v['match']) for k, v in r['loaders'].items()})
-    return dict(target=str(out), info=f"C10 loaders 5/10/13/14, pins {r['match']}")
+    return dict(target=str(out), info=f"C10 loaders 5/9/10/13/14, pins {r['match']}")
 
 CHEM_WIN = guarded('chem_c10', 'dfthcsos', CHEM_WIN, propose_chem_c10, verify_chem_dir)
+
+def propose_chem_c22(budget_s):
+    """Borrun's C22 loaders 2, 3, 4, 6, 8 and 12 (triangular mixed products: one CCX fewer each than C10), rebuilt
+    from his construction records; same angle words: 3,205 -> 3,193 CCX per pass (12,832 -> 12,808 Toffolis)."""
+    t = Path(CHEM_WIN['target'])
+    if all((t / f'angle_k_{k}.kmb').is_file() and sha(t / f'angle_k_{k}.kmb').startswith(h) for k, h in C22_LOADERS.items()):
+        return None   # already C22
+    out = BUILD / 'chem_c22'
+    r = lib('chem_c22', src=CHEM_WIN['target'], out=str(out))
+    save_json('chem_c22.json', r)
+    print('    chem_c22:', {k: (v['ccx'], v['match']) for k, v in r['loaders'].items()})
+    return dict(target=str(out), info=f"C22 loaders 2/3/4/6/8/12, pins {r['match']}")
+
+CHEM_WIN = guarded('chem_c22', 'dfthcsos', CHEM_WIN, propose_chem_c22, verify_chem_dir)
 
 def propose_chem_kozy(budget_s):
     """kozykappa's refinement of W and H2_I on Atakan Aldemir's four-selector table (angles unchanged)."""

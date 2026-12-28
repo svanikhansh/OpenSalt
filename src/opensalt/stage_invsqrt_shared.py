@@ -49,6 +49,126 @@ def sign_move(rows):
     revised = [s for i, line in enumerate(rows) for s in [*edits.get(i, []), line]]
     assert len(revised) == 32937
     return revised
+# ---- Atakan Aldemir, "QCC: One Square, Two XOR Networks" V4 and V5 (public Kaggle notebook, Dec 28 2026,
+# Apache-2.0), code cells 22 and 24, carried unchanged. V4 (080e695f): a second pair of parities for the two CCX
+# gates that feed q33, (a+b)(a+c+d) + (a+b+c)(a+b+d) + b = ab + cd, so the V3 route also covers the branch b399 = 1,
+# b340 = b315 = 0, b324 = b638 (b1501): a further 1/64 expected Toffoli. V5 (87e4377f): keep q25 until q35 is cleared
+# and write the fourth carry straight into q28 when m546 = m610, which drops a later conditional CCZ: -13/64.
+V4_SHA = '080e695ff0c8763f1b0dc8f5dc2b4bc8397a4d2f5c67d3480ebc37f38efec859'
+V5_SHA = '87e4377fa186616767bd83713a7bd747f8566c399d258aa5e5944ef3f568e11a'
+V4_EDITS = {18296: ['PUSH_CONDITION if b340', 'BIT_INVERT b1500 if b399', 'POP_CONDITION', 'NEG if b1500', 'CZ q17 q18 if b1500', 'CZ q17 q19 if b1500', 'CZ q17 q20 if b1500', 'Z q18 if b1500', 'CZ q18 q20 if b1500', 'CZ q18 q21 if b1500', 'CZ q19 q20 if b1500', 'CZ q19 q21 if b1500', 'Z q20 if b1500', 'CZ q20 q34 if b1500', 'Z q21 if b1500', 'CZ q21 q34 if b1500', 'Z q34 if b1500', 'BIT_INVERT b1502 if b638', 'BIT_INVERT b1502 if b324', 'BIT_INVERT b1502', 'BIT_INVERT b315', 'BIT_INVERT b340', 'PUSH_CONDITION if b1502', 'PUSH_CONDITION if b315', 'PUSH_CONDITION if b340', 'BIT_INVERT b1501 if b399', 'POP_CONDITION', 'POP_CONDITION', 'POP_CONDITION', 'BIT_INVERT b340', 'BIT_INVERT b315', 'PUSH_CONDITION if b1501', 'Z q17', 'CZ q17 q18', 'CZ q17 q19', 'CZ q17 q20', 'CZ q18 q20', 'CZ q18 q34', 'CZ q19 q21', 'CZ q19 q34', 'Z q20', 'CZ q20 q21', 'CZ q21 q34', 'Z q34', 'CZ q17 q19 if b324', 'CZ q18 q20 if b324', 'CZ q18 q21 if b324', 'Z q19 if b324', 'CZ q19 q20 if b324', 'CZ q19 q34 if b324', 'Z q17 if b276', 'CZ q17 q18 if b276', 'CZ q17 q19 if b276', 'CZ q17 q34 if b276', 'Z q19 if b276', 'CZ q19 q21 if b276', 'Z q20 if b276', 'CZ q20 q34 if b276', 'Z q17 if b325', 'CZ q17 q21 if b325', 'CZ q17 q34 if b325', 'CZ q18 q19 if b325', 'CZ q18 q20 if b325', 'CZ q18 q34 if b325', 'Z q19 if b325', 'CZ q19 q34 if b325', 'Z q20 if b325', 'CZ q20 q34 if b325', 'POP_CONDITION'], 18301: ['CZ q32 q17 if b1500', 'CZ q32 q21 if b1500', 'CZ q32 q34 if b1500'], 18314: ['CZ q33 q18 if b1500', 'CZ q33 q19 if b1500', 'CZ q33 q20 if b1500', 'CZ q33 q34 if b1500'], 18329: ['CZ q35 q17 if b1500', 'CZ q35 q21 if b1500', 'CZ q35 q34 if b1500'], 18728: ['CZ q32 q17 if b1500', 'CZ q32 q18 if b1500', 'CZ q32 q19 if b1500', 'CZ q32 q21 if b1500', 'PUSH_CONDITION if b1501', 'CZ q32 q18 if b324', 'CZ q32 q19 if b324', 'CZ q32 q21 if b324', 'CZ q32 q18 if b276', 'CZ q32 q21 if b276', 'CZ q32 q21 if b325', 'POP_CONDITION'], 18778: ['CZ q33 q17 if b1500', 'CZ q33 q19 if b1500'], 18806: ['CZ q33 q32 if b1500', 'CZ q33 q34 if b1500', 'PUSH_CONDITION if b1501', 'CZ q33 q18', 'CZ q33 q20', 'CZ q33 q21', 'CZ q33 q18 if b324', 'CZ q33 q19 if b324', 'CZ q33 q20 if b324', 'CZ q33 q21 if b324', 'CZ q33 q32 if b324', 'CZ q33 q17 if b276', 'CZ q33 q19 if b276', 'CZ q33 q34 if b276', 'CZ q33 q35 if b276', 'CZ q33 q17 if b325', 'CZ q33 q19 if b325', 'CZ q33 q34 if b325', 'CZ q33 q35 if b325', 'POP_CONDITION'], 19895: ['CZ q34 q20 if b1500', 'PUSH_CONDITION if b1501', 'CZ q34 q21', 'CZ q34 q33', 'CZ q34 q17 if b324', 'CZ q34 q20 if b324', 'CZ q34 q17 if b276', 'CZ q34 q21 if b276', 'CZ q34 q33 if b276', 'CZ q34 q21 if b325', 'POP_CONDITION'], 19326: ['BIT_INVERT b399 if b1500', 'BIT_INVERT b399 if b1501'], 19927: ['CZ q21 q32 if b1500', 'CZ q21 q32 if b1501'], 20377: ['BIT_INVERT b399 if b1500', 'BIT_INVERT b399 if b1501'], 18741: ['PUSH_CONDITION if b1501', 'CZ q35 q17', 'CZ q35 q21', 'CZ q35 q17 if b324', 'CZ q35 q20 if b324', 'CZ q35 q17 if b276', 'CZ q35 q19 if b276', 'CZ q35 q21 if b276', 'CZ q35 q17 if b325', 'CZ q35 q18 if b325', 'CZ q35 q19 if b325', 'CZ q35 q20 if b325', 'CZ q35 q21 if b325', 'POP_CONDITION'], 19904: ['PUSH_CONDITION if b1501', 'CZ q32 q33 if b324', 'CZ q32 q17 if b276', 'CZ q32 q17 if b325', 'POP_CONDITION']}
+# The alternate block includes both the new and old branches, controlled by b1501.
+V4_JOINT = ['PUSH_CONDITION if b1501', 'CX q20 q21', 'CX q18 q17', 'CX q20 q17', 'CX q34 q17', 'CCX q21 q17 q33', 'CX q34 q17', 'CX q20 q17', 'CX q18 q17', 'CX q20 q21', 'CZ q33 q32', 'CZ q33 q17 if b276', 'CZ q33 q32 if b276', 'CZ q33 q19 if b325', 'CZ q33 q32 if b325', 'CX q21 q18', 'CX q20 q17', 'CX q34 q17', 'CCX q18 q17 q33', 'CX q34 q17', 'CX q20 q17', 'CX q21 q18', 'CX q20 q33', 'X q20', 'CX q34 q20', 'CX q35 q20', 'CX q32 q20', 'CX q20 q18', 'CX q32 q18', 'CX q35 q18', 'CX q34 q18', 'X q18', 'CX q21 q17', 'CX q34 q17', 'POP_CONDITION', 'BIT_INVERT b1501', 'PUSH_CONDITION if b1501', 'CCX q21 q20 q33', 'CZ q33 q17 if b1500', 'CZ q33 q19 if b1500', 'CZ q16 q33 if b638', 'CZ q17 q33 if b638', 'CZ q18 q33 if b638', 'CZ q19 q33 if b638', 'CZ q17 q33 if b399', 'CZ q18 q33 if b399', 'CZ q32 q33 if b399', 'CZ q34 q33 if b399', 'X q20', 'CX q34 q20', 'CX q35 q20', 'CX q32 q20', 'CX q20 q18', 'CX q32 q18', 'CX q35 q18', 'CX q34 q18', 'X q18', 'CX q21 q17', 'CX q34 q17', 'CZ q33 q20 if b340', 'CZ q32 q33 if b315', 'CZ q33 q15 if b315', 'CZ q32 q33 if b325', 'CZ q33 q16 if b324', 'CZ q32 q33 if b276', 'CZ q33 q19 if b276', 'CZ q33 q34 if b276', 'CCX q18 q17 q33', 'POP_CONDITION', 'BIT_INVERT b1501']
+
+
+def route_v4(rows):
+    """V12 text -> V4 text (cell 22): V3's sign move (b1500) plus the second route (b1501)."""
+    assert len(rows) == 32898 and not any("b1500" in s for s in rows)
+    assert rows[18295] == "HMR q33 b340" and rows[19326] == "PUSH_CONDITION if b399"
+    for word in range(16):
+        a, b, c, d = [word >> j & 1 for j in range(4)]
+        assert ((a ^ b) & (a ^ c ^ d)) ^ ((a ^ b ^ c) & (a ^ b ^ d)) ^ b == (a & b) ^ (c & d)
+    revised = []
+    for i, s in enumerate(rows):
+        if i == 18777:
+            revised.extend(V4_JOINT)
+        elif i < 18777 or i >= 18806:
+            revised.extend(V4_EDITS.get(i, []))
+            revised.append(s)
+    assert len(revised) == 33086
+    return revised
+
+
+def check_carries(before, after):
+    import itertools
+    sig=[11,12,13,14,15,16,17,18,19,20,26,28,32]
+    n=1<<len(sig)
+    F=(1<<n)-1
+    cube={i:F//((1<<(1<<j))+1) for j,i in enumerate(sig)}
+    source=[cube.get(i,0) for i in range(36)]
+    controls=[112,113,114,115,116,610,542,547,548,549]
+    def replay(block,bits):
+        flags=dict(bits)
+        q=source.copy()
+        active=[True]
+        sign=0
+        paid=0
+        for gate in block:
+            op,*args=gate
+            enabled=active[-1]
+            if len(args)>1 and args[-2]=="if":
+                enabled=enabled and flags.get(int(args[-1][1:]),0)
+                args=args[:-2]
+            if op=="PUSH_CONDITION":
+                active.append(enabled)
+                continue
+            if op=="POP_CONDITION":
+                active.pop()
+                continue
+            if not enabled:continue
+            w=[int(i[1:]) for i in args]
+            if op=="BIT_INVERT":
+                flags[w[0]]=1-flags.get(w[0],0)
+            elif op=="HMR":
+                assert w[1] in (542,547,548,549)
+                if bits[w[1]]:sign^=q[w[0]]
+                flags[w[1]]=bits[w[1]]
+                q[w[0]]=0
+            elif op in ("CX","CCX"):
+                q[w[-1]]^=q[w[0]] if op=="CX" else q[w[0]]&q[w[1]]
+                paid+=int(op=="CCX")
+            elif op in ("Z","CZ","CCZ","NEG"):
+                term=F
+                for i in w:term&=q[i]
+                sign^=term
+                paid+=int(op=="CCZ")
+            else:raise ValueError(op)
+        assert len(active)==1
+        return q,sign,[flags.get(j,0) for j in (540,541,543,544,546)],paid
+    saved=0
+    old_block=[x.split() for x in before]
+    new_block=[x.split() for x in after]
+    for values in itertools.product((0,1),repeat=len(controls)):
+        bits=dict(zip(controls,values))
+        a=replay(old_block,bits)
+        b=replay(new_block,bits)
+        assert a[:3]==b[:3]
+        assert a[3]-b[3]==int(bits[116]==bits[610] and bits[549])
+        saved+=a[3]-b[3]
+    assert saved==256
+    return dict(data_assignments=n,control_assignments=1024,checks=n*1024,
+                mismatched_wires=0,mismatched_signs=0,conditional_gain=saved/1024)
+
+
+def carry_v5(rows, revised, proof=True):
+    """V4 text -> V5 text (cell 24); ``rows`` is the V12 text the offsets refer to. With ``proof`` the 8,192 x 1,024
+    local replay (wires, signs, flags, and a saving of one CCZ exactly when m116 = m610 and m549) runs first."""
+    assert len(revised) == 33086
+    cut = 20273
+    original_block = rows[20087:20168]
+    assert revised[cut:cut+len(original_block)] == original_block
+    assert revised[cut-17:cut] == rows[20070:20087]
+    assert not any("b1503" in s for s in revised)
+    assert not any("b547" in s for s in revised[cut+len(original_block):])
+    def guarded_route(program):
+        return ["PUSH_CONDITION if b1503", *program, "POP_CONDITION"]
+    selector = ["BIT_INVERT b1503"] + [f"BIT_INVERT b1503 if b{j}" for j in (546, 116, 610)]
+    # Keep q25 until q35 is cleared. Calculate the fourth carry straight into the output.
+    short_path=(
+    rows[20094:20114]+rows[20120:20123]+rows[20126:20129]
+    +["CZ q18 q26 if b544","Z q33 if b544","CCX q18 q26 q28"]
+    +rows[20115:20117]+["CX q33 q28","CX q19 q28"]
+    +[rows[i] for i in (20131,20133,20135)]
+    +rows[20145:20152]+rows[19590:19604]
+)
+    switched = selector + guarded_route(short_path) + ["BIT_INVERT b1503"] + guarded_route(original_block) + ["BIT_INVERT b1503"]
+    if proof:
+        check_carries(rows[20070:20087] + original_block, rows[20070:20087] + switched)
+    out = revised[:cut] + switched + revised[cut+len(original_block):]
+    assert len(out) == 33153
+    return out
+
+
 E1073_XZ_SHA = 'c6bef00d80a93d261f6b8716be63f3f1cdfdd4048ca62667eeed1e99d43492de'
 E1073_XZ_B64 = (
     '/Td6WFoAAATm1rRGAgAhARQAAAD/5+wJ5JAecbtdAGuUFO1rh1tkn3DoZkrrbJggQtsO6l8mwtbWZ7ua/5LzO9exgMwIihaOWBSq5Fp/eynsv9cxtSKqU8xj'
@@ -404,8 +524,9 @@ def _write(km, lines, out):
 
 
 def build(src, out, patch=True):
-    """Write V12 (6e067667 head and tail around E1073's middle), then with ``patch`` Atakan Aldemir's V3 sign move, to
-    out; return (sha256, qubits, instructions, V12 sha256)."""
+    """Write V12 (6e067667 head and tail around E1073's middle) to out, then with ``patch`` Atakan Aldemir's edits on
+    it: 'v3' (or True for the old behaviour) the V3 sign move, 'v4' the V4 second route, 'v5' (the default stage) V4 plus
+    the V5 kept carry. Return (sha256, qubits, instructions, V12 sha256)."""
     import kickmix as km
     seq = _lines(km, Path(src).read_bytes())
     mid = _lines(km, e1073_bytes())
@@ -415,8 +536,21 @@ def build(src, out, patch=True):
         return s12, nq, n, s12
     buf = BytesIO()
     km.Circuit.from_file(str(out), format='kmb').to_file(buf, format='kmx')
-    s, nq, n = _write(km, sign_move(buf.getvalue().decode().splitlines()), out)
+    rows = buf.getvalue().decode().splitlines()
+    level = 'v3' if patch is True else patch
+    if level == 'v3':
+        lines = sign_move(rows)
+    elif level == 'v4':
+        lines = route_v4(rows)
+    elif level == 'v5':
+        lines = carry_v5(rows, route_v4(rows))
+    else:
+        raise ValueError(f'unknown patch level {patch!r}')
+    s, nq, n = _write(km, lines, out)
     return s, nq, n, s12
+
+
+PATCH_SHA = {'v3': PATCHED_SHA, 'v4': V4_SHA, 'v5': V5_SHA}
 
 
 def cmd_invsqrt_shared(a):
@@ -424,9 +558,10 @@ def cmd_invsqrt_shared(a):
     sha_in = _sha(src)
     if sha_in != SOURCE_SHA:
         raise ValueError(f'invsqrt_shared needs the carry-reuse inverse {SOURCE_SHA[:8]}, got {sha_in[:8]}')
-    patch = bool(a.get('patch', True))
+    patch = a.get('patch', 'v5')
+    patch = 'v3' if patch is True else patch
     s, nq, n, s12 = build(src, out, patch)
-    want = PATCHED_SHA if patch else V12_SHA
+    want = PATCH_SHA[patch] if patch else V12_SHA
     res = dict(out=str(out), sha256=s, expected=want, match=(s == want), v12_match=(s12 == V12_SHA), num_qubits=nq,
                instructions=n, bytes=out.stat().st_size)
     if a.get('charge', True):

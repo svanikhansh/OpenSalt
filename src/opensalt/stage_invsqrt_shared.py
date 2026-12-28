@@ -4,6 +4,8 @@
 # Entry/return networks: Atakan Aldemir, "QCC: Phase Checks and Shorter XOR Networks" V12 (public Kaggle notebook,
 # Dec 27 2026, Apache-2.0): the text rewrite of its code cell 28 (make, mix, start19, tail19, ladder, prepare, early,
 # compress and helpers), ported unchanged in behaviour. Carry reuse in its head and tail: kozykappa V36 + Atakan V6.
+# Sign move (``patch``): Atakan Aldemir, "QCC: One Square, Two XOR Networks" V3 (Dec 27 2026), code cell 22: its
+# 33-term sign certificate and edits, unchanged: 0ee2e5dc -> 530d96b0, -1/16 expected Toffoli per shot.
 """Atakan Aldemir's V12 inverse square root: 6e067667 + E1073 (124b6f0b) -> 0ee2e5dc.
 
 Keeps E1073's middle section (its carry and sign handling) and rebuilds the entry and return networks so that the
@@ -21,6 +23,32 @@ from pathlib import Path
 SOURCE_SHA = '6e0676676da03e4dd5aa00085e496712939177bc9697b1f2d52e1d374e8bb47b'
 E1073_SHA = '124b6f0b959b664909bcd679b8087b93be44e4114b58b8f9a2ddd99411aca9a3'
 V12_SHA = '0ee2e5dce982da9b91554af70d995ff2e2fddfc8cdf52f3369bbee94daaefd61'
+PATCHED_SHA = '530d96b0a8bfa087845f45ce9cd39a42fd1e5fbd215db3cdb3e08ecf0362e662'
+# Atakan Aldemir's certificate: the sign after switching to the second high-bit update when b340 and b399 are both
+# one, as Z / CZ terms at KMX cuts (offsets include the 23 register declarations); [-1] is a global sign (NEG).
+CERTIFICATE = [[-1], [18296, 17, 18], [18296, 17, 19], [18296, 17, 20], [18296, 18], [18296, 18, 20], [18296, 18, 21],
+               [18296, 19, 20], [18296, 19, 21], [18296, 20], [18296, 20, 34], [18296, 21], [18296, 21, 34], [18296, 34],
+               [18301, 32, 17], [18301, 32, 21], [18301, 32, 34], [18314, 33, 18], [18314, 33, 19], [18314, 33, 20],
+               [18314, 33, 34], [18329, 35, 17], [18329, 35, 21], [18329, 35, 34], [18728, 32, 17], [18728, 32, 18],
+               [18728, 32, 19], [18728, 32, 21], [18778, 33, 17], [18778, 33, 19], [18806, 33, 32], [18806, 33, 34],
+               [19895, 34, 20]]
+
+
+def sign_move(rows):
+    """Atakan Aldemir's V3 sign move on the V12 text (code cell 22): route through the second high-bit update when
+    b340 and b399 are both one (b1500 remembers the choice), with the certified sign. 1/4 of shots save 1/4."""
+    assert len(rows) == 32898 and not any("b1500" in s for s in rows)
+    assert rows[18295] == "HMR q33 b340" and rows[19326] == "PUSH_CONDITION if b399"
+    edits = {18296: ["PUSH_CONDITION if b340", "BIT_INVERT b1500 if b399", "POP_CONDITION"]}
+    for cut, *qs in CERTIFICATE:
+        op = ["NEG", "Z", "CZ"][len(qs)] + "".join(" q%d" % q for q in qs)
+        edits.setdefault(max(cut, 18296), []).append(op + " if b1500")
+    edits[19326] = ["BIT_INVERT b399 if b1500"]
+    edits[19927] = ["CZ q21 q32 if b1500"]
+    edits[20377] = ["BIT_INVERT b399 if b1500"]
+    revised = [s for i, line in enumerate(rows) for s in [*edits.get(i, []), line]]
+    assert len(revised) == 32937
+    return revised
 E1073_XZ_SHA = 'c6bef00d80a93d261f6b8716be63f3f1cdfdd4048ca62667eeed1e99d43492de'
 E1073_XZ_B64 = (
     '/Td6WFoAAATm1rRGAgAhARQAAAD/5+wJ5JAecbtdAGuUFO1rh1tkn3DoZkrrbJggQtsO6l8mwtbWZ7ua/5LzO9exgMwIihaOWBSq5Fp/eynsv9cxtSKqU8xj'
@@ -368,16 +396,27 @@ def _sha(p):
     return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 
-def build(src, out):
-    """Write V12 (6e067667 head and tail around E1073's middle) to out; return (sha256, qubits, instructions)."""
+def _write(km, lines, out):
+    assert not any(line.split()[0] == 'R' for line in lines)   # no reset of garbage
+    c = km.Circuit.from_file(BytesIO(('\n'.join(lines) + '\n').encode()), format='kmx')
+    c.to_file(str(out), format='kmb')
+    return _sha(out), c.num_qubits, len(c)
+
+
+def build(src, out, patch=True):
+    """Write V12 (6e067667 head and tail around E1073's middle), then with ``patch`` Atakan Aldemir's V3 sign move, to
+    out; return (sha256, qubits, instructions, V12 sha256)."""
     import kickmix as km
     seq = _lines(km, Path(src).read_bytes())
     mid = _lines(km, e1073_bytes())
     revised = make(seq, mid)
-    assert not any(line.split()[0] == 'R' for line in revised)   # no reset of garbage
-    c = km.Circuit.from_file(BytesIO(('\n'.join(revised) + '\n').encode()), format='kmx')
-    c.to_file(str(out), format='kmb')
-    return _sha(out), c.num_qubits, len(c)
+    s12, nq, n = _write(km, revised, out)
+    if not patch or s12 != V12_SHA:
+        return s12, nq, n, s12
+    buf = BytesIO()
+    km.Circuit.from_file(str(out), format='kmb').to_file(buf, format='kmx')
+    s, nq, n = _write(km, sign_move(buf.getvalue().decode().splitlines()), out)
+    return s, nq, n, s12
 
 
 def cmd_invsqrt_shared(a):
@@ -385,9 +424,11 @@ def cmd_invsqrt_shared(a):
     sha_in = _sha(src)
     if sha_in != SOURCE_SHA:
         raise ValueError(f'invsqrt_shared needs the carry-reuse inverse {SOURCE_SHA[:8]}, got {sha_in[:8]}')
-    s, nq, n = build(src, out)
-    res = dict(out=str(out), sha256=s, expected=V12_SHA, match=(s == V12_SHA), num_qubits=nq, instructions=n,
-               bytes=out.stat().st_size)
+    patch = bool(a.get('patch', True))
+    s, nq, n, s12 = build(src, out, patch)
+    want = PATCHED_SHA if patch else V12_SHA
+    res = dict(out=str(out), sha256=s, expected=want, match=(s == want), v12_match=(s12 == V12_SHA), num_qubits=nq,
+               instructions=n, bytes=out.stat().st_size)
     if a.get('charge', True):
         from stage_invsqrt_parity import charge
         e = Path(out).with_name('e1073.kmb')

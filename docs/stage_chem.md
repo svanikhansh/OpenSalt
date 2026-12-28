@@ -152,3 +152,12 @@ better. The stage rebuilds those three from Borrun's construction records (his g
 records carried unchanged; `verify_lines` checks all 1,219 addresses in both directions and every measurement sign) and
 swaps them into the current winner if its angle words are C10's. On our table: 12,842 -> 12,836 Toffolis per pass,
 official cost 243,616,337.3459761 (PASS, 405 qubits), the same as Atakan Aldemir's V2 and Areeb Ali's sets.
+
+### Dec 28: youich wada's loader 13 and kozykappa's table
+* Loader 13 (`stage_chem_c10`, now on by default with 5, 10 and 14): youich wada's V33 plan (77-row quotient, three
+  overlapping groups of 18, 18 and 12 rows) gives 199 -> 198 CCX; Borrun's compiler builds it byte-identical to
+  ff1d1871 and `verify_lines` passes on all 2,438 address-direction pairs with 0 phase errors.
+* `stage_chem_kozy`: kozykappa's refinement of W and H2_I on table 0fd9ad9c (40,292 entries; stored as an XOR of the
+  float64 bits), byte-identical to 31f132eb.
+* Chain from the chem_selector winner (Kirill loaders + 0fd9ad9c): -> C10 + 13 -> kozykappa = 243,578,378.80265492,
+  12,834 Toffolis, PASS; all 16 chemistry members equal the 33.98470 public set.

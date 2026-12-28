@@ -106,7 +106,7 @@ def test_driver_cells_dry_run(tmp_path, monkeypatch):
     run_cell(g, '62_summary.py')
     summary = json.loads((g['REPORTS'] / 'summary.json').read_text())
     kept = {r['stage']: r['kept'] for r in summary['stages']}
-    assert kept == {'chem_selector': False, 'chem_c10': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_v13': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
+    assert kept == {'chem_selector': False, 'chem_c10': False, 'chem_kozy': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_v13': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
                     'chem_weight_refit': False, 'chem_compile': False, 'chem_h2i_refit': False, 'gpu_chem_fit': False,
                     'gpu_dqi_failsim': False}
     assert (g['WORK'] / 'submission.zip').exists()

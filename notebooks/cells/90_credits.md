@@ -51,7 +51,9 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   `stage_dqi_square.py`, which carries his code cells unchanged. His V12 inverse (0ee2e5dc: the entry and return
   networks rebuilt so that the rotations share products, and the threshold flags cleared for 5.625 expected Toffolis,
   1,387.000 per shot) is rebuilt from 6e067667 by `stage_invsqrt_shared.py`, the text rewrite of his code cell 28,
-  around **Borrun**'s E1073 middle section (124b6f0b), which it carries as he does (an xz-compressed binary).
+  around **Borrun**'s E1073 middle section (124b6f0b), which it carries as he does (an xz-compressed binary). His
+  One Square V3 sign move (530d96b0: when b340 and b399 are both one, route through the second high-bit update with
+  a 33-term certified sign, -1/16 expected Toffoli per shot) is applied by the same module with his edits unchanged.
 * **Areeb Ali** (areebbb): "33.98255", the conditional phase offset on the one-square decoder (8c412818: the 64
   branch costs [0,2,2,2] -> [0,1,2,1] per group of 16), applied by `stage_dqi_square.py` with his rebuild code.
   **Kydyrbek Kozykorpesh** (kozykappa)'s "Early Phase, Shared XOR" holds the full receipts we matched.
@@ -61,6 +63,13 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   `stage_chem_c10.py`, which carries its generator cells, angle-word table and construction records unchanged and
   checks every loader on all 1,219 addresses in both directions and on every measurement sign. **Kaliden Aiarys** and
   Atakan Aldemir chose those three loaders over Kirill Tymchishin's.
+* **youich wada** (youichwada): "VQCC 33.98422 | V33 Quotient 3-Group DFTHC", whose notebook names **Syed Asad Ali**
+  as the original circuit builder: his three-overlapping-group plan for chemistry loader 13 (ff1d1871, 199 -> 198
+  CCX), carried unchanged in `stage_chem_c10.py` and compiled with Borrun's code.
+* **Kydyrbek Kozykorpesh** (kozykappa): "VQCC | Early Phase & Shared XOR": his refinement of the chemistry weights
+  and identity coefficients on Atakan Aldemir's table (0fd9ad9c -> 31f132eb, angles unchanged), carried unchanged as
+  his stored XOR delta in `stage_chem_kozy.py`. **banany338** ("VQCC 33.643 Explained", 33.98470) and **youdai0429**
+  showed the combined set on the board.
 * **Vladislav Lavrentev** (lightningv08): "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23, the dqi decoder e00da566
   (DQI product routing, early writes, reuse before reset and rank-four caches), built on Atakan Aldemir's hybrid DQI
   and maoxin123's M15/M28 work, as its notebook credits. The matched-draw comparison with f49a1192 is from manwithacat's

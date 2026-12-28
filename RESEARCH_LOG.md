@@ -929,3 +929,17 @@ temporaries (T4, T8, T6) only in the branch that paid for them and deferring pha
 The full branching search (`boost/search2.py`) does not finish in Python past three paid moves per path. With
 kozykappa's own flag-cleanup search (Dec 27 early: no gain), this is closed unless someone writes the search in C.
 V13's 1/32 cannot stack on V12: both rewrite the same entry and return networks.
+
+## Dec 28: sign move, loader 13 and kozykappa's table ported (33.98470 public set)
+Board 02:44 UTC: 5,861 teams; us 33.98249 (rank 654, just under bronze 33.98255); silver 33.99119. New public sets:
+banany338 "VQCC 33.643 Explained" V51 = **33.98470** (dqi 14a1e38b + inverse 530d96b0 + chemistry 243,578,378.80);
+manwithacat 33.98432 (same chemistry, 8c412818, 0ee2e5dc); youich wada 33.98422 (same chemistry on Kaliden's 316ce3d9 /
+9471ca02 set). Ported, each byte-identical to the published member:
+* **invsqrt 530d96b0** (Atakan Aldemir One Square V3, cell 22): a sign move on 0ee2e5dc, when b340 and b399 are
+  both one, take the second high-bit update with a 33-term certified sign: 1,387.000 -> 1,386.9375 Toffolis/shot.
+  Our full official run: PASS 58,535.56863327018 (200,540,928 shots, worst 0.998744 at x = 957) = his receipt.
+* **chemistry loader 13 ff1d1871** (youich wada V33 plan, compiled by Borrun's code): 199 -> 198 CCX.
+* **table 31f132eb** (kozykappa's XOR delta on 0fd9ad9c). Chain selector -> C10 + 13 -> kozykappa:
+  243,578,378.80265492, 12,834 T, PASS; all 16 members equal banany338's.
+* Projection with Areeb Ali's dqi 8c412818 (its board draw unchanged): 33.98255 x the invsqrt and chemistry ratios =
+  **33.98476** (14a1e38b: 33.98470, as on the board).

@@ -141,3 +141,10 @@ T2+T6, T3, T4+T8, T5, T7, T9, where T_k = [x < 4^k]) for 5.625 expected Toffolis
 
 The stage runs only on 6e067667 and only with ALLOW_PREBUILT_BINARIES (E1073 is a binary). It is ordered before
 invsqrt_v13; the two need the same input, and V12 is 1.25 Toffolis cheaper than V13.
+
+### Dec 28: Atakan Aldemir's V3 sign move (530d96b0)
+His One Square V3 found two implementations of the same high-bit update inside the inverse. When measurements b340 and
+b399 are both one (1/4 of shots), the circuit now takes the second one; the sign that must follow is a 33-term Z / CZ
+certificate at fixed KMX cuts (b1500 holds the choice while b399 is temporarily flipped). Expected paid gates in the
+branch 16.25 -> 16: -1/16 per shot. `stage_invsqrt_shared` applies his edits after V12 (`patch`, on by default):
+1,386.9375 expected Toffolis, 32,914 instructions, 36 qubits, byte-identical to 530d96b0.

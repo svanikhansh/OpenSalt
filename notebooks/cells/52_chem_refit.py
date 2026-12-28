@@ -27,8 +27,8 @@ def propose_chem_selector(budget_s):
 CHEM_WIN = guarded('chem_selector', 'dfthcsos', CHEM_WIN, propose_chem_selector, verify_chem_dir)
 
 def propose_chem_c10(budget_s):
-    """Borrun's C10 loaders 5, 10 and 14 (one CCX fewer per pass each than Kirill Tymchishin's), rebuilt from his
-    construction records; same angle words, so the table is unchanged: 3,210 -> 3,207 CCX per pass."""
+    """Borrun's C10 loaders 5, 10 and 14 and youich wada's loader 13 (one CCX fewer per pass each than Kirill
+    Tymchishin's), rebuilt from their construction records; same angle words: 3,210 -> 3,206 CCX per pass."""
     if all((Path(CHEM_WIN['target']) / f'angle_k_{k}.kmb').is_file() and
            sha(Path(CHEM_WIN['target']) / f'angle_k_{k}.kmb') == h for k, h in C10_LOADERS.items()):
         return None   # already C10
@@ -36,9 +36,22 @@ def propose_chem_c10(budget_s):
     r = lib('chem_c10', src=CHEM_WIN['target'], out=str(out))
     save_json('chem_c10.json', r)
     print('    chem_c10:', {k: (v['ccx'], v['match']) for k, v in r['loaders'].items()})
-    return dict(target=str(out), info=f"C10 loaders 5/10/14, pins {r['match']}")
+    return dict(target=str(out), info=f"C10 loaders 5/10/13/14, pins {r['match']}")
 
 CHEM_WIN = guarded('chem_c10', 'dfthcsos', CHEM_WIN, propose_chem_c10, verify_chem_dir)
+
+def propose_chem_kozy(budget_s):
+    """kozykappa's refinement of W and H2_I on Atakan Aldemir's four-selector table (angles unchanged)."""
+    npz = Path(CHEM_WIN['target']) / 'submission.npz'
+    if not npz.is_file() or sha(npz) != CHEM_KOZY_BASE_SHA:
+        return None
+    out = BUILD / 'chem_kozy'
+    r = lib('chem_kozy', src=CHEM_WIN['target'], out=str(out))
+    save_json('chem_kozy.json', r)
+    print('    chem_kozy:', {k: r.get(k) for k in ('sha256', 'match', 'entries_changed')})
+    return dict(target=str(out), info=f"kozykappa table {r['sha256'][:8]}, pins {r['match']}")
+
+CHEM_WIN = guarded('chem_kozy', 'dfthcsos', CHEM_WIN, propose_chem_kozy, verify_chem_dir)
 
 def propose_chem(budget_s):
     out = BUILD / 'chem_optimized'

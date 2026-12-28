@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CELLS = ROOT / 'notebooks' / 'cells'
 SRC = ROOT / 'src' / 'opensalt'
 OUT = ROOT / 'notebooks' / 'opensalt_vqcc_pipeline.ipynb'
-MODULES = ['orecord_invsqrt', 'vqcc_lib', 'stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_v13', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_relayout', 'stage_dqi_square', 'stage_chem', 'stage_chem_selector', 'stage_chem_c10', 'stage_chem_h2i', 'gpu', 'gpu_kernels']
+MODULES = ['orecord_invsqrt', 'vqcc_lib', 'stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_v13', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_relayout', 'stage_dqi_square', 'stage_chem', 'stage_chem_selector', 'stage_chem_c10', 'stage_chem_kozy', 'stage_chem_h2i', 'gpu', 'gpu_kernels']
 PACKAGES = ['chem_compiler', 'chem_codesign']   # embedded file by file under {PIPE}/<package>/ when present
 INSERT_AFTER = '03_'
 

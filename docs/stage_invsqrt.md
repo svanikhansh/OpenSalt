@@ -162,3 +162,37 @@ branch 16.25 -> 16: -1/16 per shot. `stage_invsqrt_shared` applies his edits aft
 * Extending V5 to the m546 != m610 half was priced and killed: the bracket t(D+E) + DE needs ABE with E gone after
   the CCX; with the two wires q19, q28 and one CCX the AB-free part of the span is D+E, not D, so no CX schedule pays it
   with Z/CZ alone. It needs a 37th qubit (2.8%) or a CCZ, which is what V5 keeps.
+
+### Dec 28 (night): Carry Paths V1 (2f3501ec)
+* Atakan Aldemir's early q28 readout when b108 = b610 = 0 (`carry_paths`, patch 'v6'): -1/8. Full run here: PASS
+  58,523.21729834967.
+
+### Dec 30: Carry Paths V2-V4 and Measure Early (694e6a31, a57c3cac, 2815380b, 9b6fc658)
+* `stage_invsqrt_shared` continues the chain (`CHAIN`, patch 'v7'..'v10', default 'v10'), each step his text edits
+  and local checks unchanged, each intermediate byte-checked:
+  * V2 'v7' (`second_route`): Kaliden Aiarys's conditional second carry, -3/128 (1,386.5703125).
+  * V3 'v8' (`three_carries`): the last three carry chains (nine products) become eight products plus one CCZ that
+    runs only when its readout is one, -1/2; `ripple_signs` compares wires and every measurement sign on the 195
+    patterns q14..q21 take over all inputs.
+  * V4 'v9' (`direct_carry`): on the reachable states the second carry is x11 (x7+x8+x12+x26+x27) + x11+x12+x13+x26+x28,
+    one product instead of two, old q27 kept on q9 for the second readout, both signs solved with NEG/Z/CZ: -1;
+    `check_carry` on the 256 projected patterns.
+  * Measure Early 'v10' (`measure_early`): the carry T at 27,105 and 27,323 is computed once; B is measured early to
+    free q35 and C to free q9, their signs repaired later with pairwise phases and one CCZ when C reads one: -1/2;
+    `check_delayed_terms` on all 16,384 assignments of the 14 active wires.
+* V2 and V3 act on the in-memory text (as his notebook does); V1 and Measure Early on the text read back from the KMB.
+  Inputs: 6e067667, V12, V5, or V4 2815380b (Measure Early alone).
+* 1,384.5703125 expected Toffolis per shot (model), 36 qubits, 33 rotations. Full official run of 9b6fc658 here:
+  **PASS 58,450.380173510996**, 1,384.57065 Toffolis/shot, 200,540,928 shots, worst 0.998744 at x = 957, 213 s on
+  8 workers: equal to the receipt in kozykappa's 34.03311 notebook. TRUSTED entry added.
+* `stage_invsqrt_v13` left the notebook (still in `src/` and tested): V13 cannot stack on V12, now 2.4 T behind.
+
+### Dec 30 (evening): Sargis Khachatryan's Three CZs (54879dd2)
+* `three_czs` (patch 'v11', now the default; also from 2815380b or 9b6fc658 alone): his `run_phase` / `quadratic` /
+  `reduce_blocks`, unchanged, on the Measure Early text read back from its KMB. 530 conditional phase blocks are
+  shortened (515 ten-instruction majority signs -> three CZs), 16 fits are refused, and 33,396 -> 29,766
+  instructions. The charge is unchanged (1,384.5703125, 5.5 T, 33 rotations). Byte-identical to his file.
+* Full official run here: **PASS 58,450.37519126617**, 1,384.57051 Toffolis/shot, 200,540,928 shots, worst
+  0.998744 at x = 957, 110 s: his published figure. The default-salt cost is 0.005 below 9b6fc658's (a different
+  draw), so the guard keeps it. On the board it scores 34.03312 (50 teams) against 34.03311 (124 teams). TRUSTED entry
+  added.

@@ -50,8 +50,8 @@ passing = [c for c in dqi_cands if c['status'] == 'PASS']
 if not passing:
     raise RuntimeError('No dqi candidate passed the full check. Not packaging a submission.')
 # Mingkang Yan's relayout of V5 (see DQI_RELAYOUT in the config): rebuilt from the attached V5 dqi, byte-checked.
-_v5 = next((c for c in passing if DQI_RELAYOUT and sha(c['path']) == V5_DQI_SHA), None)
-if _v5:
+_v5 = next((c for c in passing if sha(c['path']) == V5_DQI_SHA), None)
+if _v5 and DQI_RELAYOUT:
     try:
         _rl = lib('dqi_relayout', src=_v5['path'], out=str(BUILD / 'dqi' / f'v5_{DQI_RELAYOUT}.kmb'), layout=DQI_RELAYOUT)
         _r = trusted_result('dqi', _rl['out']) if _rl['match'] else None
@@ -86,8 +86,34 @@ if _v5 and DQI_SQUARE:
                                     toffoli=_r.get('toffoli_count'), result=_r))
     except Exception as e:   # a guarded extra: V5 and the relayout stay candidates
         print(f'dqi one-square skipped: {type(e).__name__}: {e}')
+# Atakan Aldemir's Measure Early V3 (6bf5eecb), rebuilt from the one-square decoder (14a1e38b) in ~3 s: see DQI_CACHE.
+_one = next((c for c in passing if DQI_CACHE and sha(c['path']) == CACHE_SRC_SHA), None)
+if _one:
+    try:
+        _ca = lib('dqi_cache', src=_one['path'], out=str(BUILD / 'dqi' / 'v5_square_cache.kmb'))
+        print(f"dqi two-parity cache: {_ca['sha256'][:8]} ({'matches' if _ca['match'] else 'DOES NOT match'} Atakan "
+              f"Aldemir Measure Early V3), {len(_ca['windows'])} windows, -{_ca['predicted_saving']} T/shot", flush=True)
+        _r = trusted_result('dqi', _ca['out']) if _ca['match'] else None
+        if _ca['match'] and not _r:
+            _r = lib('verify_dqi', path=_ca['out'], workers=WORKERS, salt=SALT)
+        if _r and _r.get('status') == 'PASS':
+            passing.append(dict(name='v5_square_cache', path=_ca['out'], status='PASS',
+                                source=f"Atakan Aldemir two-parity cache on {_one['source']}", cost=_r['score'],
+                                failures=dqi_failures(_r), qubits=_r.get('num_qubits'),
+                                toffoli=_r.get('toffoli_count'), result=_r))
+            if DQI_PREFER is None:   # the private-board choice; the public board keeps the best score
+                DQI_PREFER = _ca['sha256']
+    except Exception as e:   # a guarded extra: the one-square decoders stay candidates
+        print(f'dqi two-parity cache skipped: {type(e).__name__}: {e}')
 # dqi reroll (see DQI_REROLL in the config): variant n of the base, fully checked here, then preferred.
-_base = next((c for c in passing if DQI_REROLL > 0 and sha(c['path']) == DQI_REROLL_BASE), None)
+_base = next((c for c in passing if DQI_REROLL > 0 and sha(c['path']) == DQI_REROLL_BASE
+              and (DQI_PREFER != CACHE_DQI_SHA or DQI_REROLL_BASE == CACHE_DQI_SHA)), None)
+# FAST: the reroll is only a fallback (~6 min of full checks); skip it when a cheaper board-ranked file passes.
+_board_win = next((c for c in passing if _base and sha(c['path']) in LB_BOARD['dqi'] and sha(c['path']) != DQI_REROLL_BASE
+                   and float(c['cost']) < float(_base['cost'])), None)
+if _base and FAST and _board_win:
+    print(f"dqi reroll skipped in FAST: {_board_win['name']} is board-ranked and cheaper than the reroll base")
+    _base = None
 if _base:
     print(f'dqi reroll: building variant {DQI_REROLL} of {_base["name"]} ...', flush=True)
     _v = lib('dqi_variant', src=_base['path'], out=str(BUILD / 'dqi' / f'reroll_{DQI_REROLL}.kmb'), n=DQI_REROLL)

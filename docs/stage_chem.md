@@ -185,3 +185,16 @@ official cost 243,616,337.3459761 (PASS, 405 qubits), the same as Atakan Aldemir
 * Chain checked here from the V5 set: 243,995,920.296 -> C10 243,768,170.526 -> C22 **243,084,921.21589798**
   (12,808 T, PASS); with the kozykappa table it was 243,084,920.968 (1.0e-9 relative).
 * `tools/build_notebook.py` now fails at 1,000,000 bytes.
+
+### Dec 30: Borrun's C27 loaders 1, 5, 7 and 11 (3,188 CCX per pass)
+* `stage_chem_c27` (new, guarded after chem_c22): Borrun's C27 row schedules. Write a = 8h + p; the three invariant
+  parities give the pairwise products of p's bits and one CCX the flag [p = 7], so each temporary is a function of
+  (h, [p = 7]) (153 + 152 cases). 82 final products fit columns 0-6; column 7 is repaired by one selector and five
+  overlapping masks whose temporaries also update later controls; each temporary is erased by HMR and Z/CZ solved from
+  the wires live at that instant. 238 -> 237 / 236 / 237 / 237. Only his sheets for these four tables are embedded
+  (~60 KB); his tables 9 and 13 tie youich wada's (197 / 198) and are not taken. The helpers are C10's (identical).
+* All four KMBs byte-identical to C27 (8ecf112c, 95efdf0c, 01a90680, 20dc9cf2); 0 phase errors on every
+  address-direction pair. Same angle words (bc0a9fc4), so the table is unchanged.
+* Chain from our v13_chem set: C10 -> C22 -> C27 = **242,895,129.74086997**, 12,798 Toffolis, 3,188 per pass, 405
+  qubits, PASS 78,016 shots: the chemistry cost in the 34.03311 receipt. (The board set's loaders have other hashes:
+  Kydyrbek Kozykorpesh compacted the XOR networks of all 15, 727,984 -> 554,063 instructions, same CCX.)

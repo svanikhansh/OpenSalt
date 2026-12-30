@@ -18,6 +18,7 @@ import base64
 import hashlib
 import lzma
 from io import BytesIO
+from itertools import combinations
 from pathlib import Path
 
 SOURCE_SHA = '6e0676676da03e4dd5aa00085e496712939177bc9697b1f2d52e1d374e8bb47b'
@@ -498,6 +499,439 @@ E1073_XZ_B64 = (
     'AZ+gEkwQV7CxxGf7AgAAAAAEWVo=')
 
 
+
+# ---- Atakan Aldemir, "QCC: Carry Paths and Phase Budgets" V1 (public Kaggle notebook, Dec 28 2026, run 389564710,
+# Apache-2.0), code cell 5, carried unchanged. On V5: measure q28 early when b108 = b610 = 0 (b1504), keep
+# m = maj(...) on the emptied q33 and rebuild R with one CCX only when b584 asks for it: -1/8 expected Toffoli.
+# Offsets count the 23 register declarations of the kmx text.
+V6_SHA = '2f3501ecf914d515b5139d9d0c55754ffa69bb3739bfe6f9d60229119a89dcf2'
+
+
+def carry_paths(p):
+    def branch(k, body):
+        return [f'PUSH_CONDITION if b{k}', *body, 'POP_CONDITION']
+    assert len(p) == 33153 and not any(f'b{i}' in x for i in range(1504, 1509) for x in p)
+    change = {}
+
+    def patch(l, r, t):
+        assert l not in change
+        change[l] = (r, t)
+
+    def choose(yes, no):
+        return branch(1504, yes) + ['BIT_INVERT b1504'] + branch(1504, no) + ['BIT_INVERT b1504']
+    # The phase of the last carry pair disappears if both upper corrections are off.
+    patch(19494, 19494, ['BIT_INVERT b108', 'BIT_INVERT b610'] + branch(108, ['BIT_INVERT b1504 if b610'])
+          + ['BIT_INVERT b610', 'BIT_INVERT b108'])
+    early = ['CX q18 q28', 'X q28', 'CX q33 q28', 'HMR q28 b1505',
+             'BIT_INVERT b1506 if b107', 'BIT_INVERT b1506 if b1505',
+             'CZ q17 q26 if b1506', 'CZ q17 q34 if b1506', 'CZ q26 q34 if b1506', 'CX q34 q26', 'CX q17 q26']
+    # m is a function of the sum bits only. Move it into the newly emptied q33.
+    m = ['X q13'] + [s.replace('q34', 'q33') for s in p[20653:20661]] + ['X q13']
+    rec = ['CX q33 q16', 'CX q33 q26', 'CCX q16 q26 q28', 'CX q33 q26', 'CX q33 q16', 'CX q16 q28']
+    mids = m + ['X q28', 'CX q15 q28', 'CX q17 q28', 'NEG if b1505', 'Z q15 if b1505', 'Z q17 if b1505'] + branch(584, rec)
+    for k in (-580, 0):
+        i = 20506 + k
+        assert p[i:i+24] == p[20506:20530]
+        patch(i, i + 24, choose(early, p[i:i+24]))
+        for j in (20545 + k, 20550 + k):
+            assert p[j] in ('X q28', 'CX q33 q28')
+            patch(j, j + 1, ['BIT_INVERT b1504', p[j] + ' if b1504', 'BIT_INVERT b1504'])
+    for i in [19976, 20554]:
+        assert p[i] == 'HMR q33 b584'
+        patch(i, i + 1, [p[i]] + branch(1504, mids))
+    patch(20653, 20661, choose(['SWAP q33 q34'], p[20653:20661]))
+    assert p[20668] == 'HMR q28 b590'
+    patch(20668, 20669, ['BIT_INVERT b1507', 'BIT_INVERT b584'] + branch(1504, ['BIT_INVERT b1507 if b584'])
+          + ['BIT_INVERT b584', 'HMR q28 b590 if b1507', 'BIT_INVERT b590 if b1505'])
+    last = 0
+    out = []
+    for i, (end, rows) in sorted(change.items()):
+        assert last <= i
+        out += p[last:i] + rows
+        last = end
+    return out + p[last:]
+
+
+def check_interface():
+    """Atakan Aldemir's cell 1: the early and late paths agree on the boundary (4,096 cases)."""
+    from itertools import product
+    def maj(x, y, z):
+        return (x & y) ^ (x & z) ^ (y & z)
+    trials = 0
+    for a, j, b, n, h, c, l, f in product(range(2), repeat=8):
+        m = h ^ ((h ^ a) & (l ^ a))
+        r = b ^ ((b ^ m) & (n ^ m))
+        W = 1 ^ a ^ j ^ r
+        carry = maj(j, c, f)
+        before = W ^ carry
+        for read, phase, need, last in product(range(2), repeat=4):
+            original = (phase & carry) ^ (need & last & r)
+            early = ((read & before) ^ ((phase ^ read) & carry)
+                     ^ (read & (1 ^ a ^ j)) ^ ((read ^ (need & last)) & r))
+            assert original == early
+            trials += 1
+    return trials
+
+
+# ---- Atakan Aldemir, "QCC: Carry Paths and Phase Budgets" V2-V4 (public Kaggle notebook, Dec 29 2026, runs 389859546,
+# 389993095, 390122857, Apache-2.0) and "QCC: Measure Early, Fix the Phase Later" V1 (Dec 30 2026, Apache-2.0): the
+# text edits and local checks of their code cells 7, 9-10, 12-13 and 8-9, carried unchanged. V2's second route is
+# Kaliden Aiarys's conditional second carry ("QCC: When a second carry pays off", run 389790184, Apache-2.0).
+# V6 2f3501ec (1,386.59) -> V7 694e6a31 (V2, -3/128) -> V8 a57c3cac (V3, three carry chains share eight products and
+# a half-time CCZ, -1/2) -> V9 2815380b (V4, the second carry computed directly, -1) -> V10 9b6fc658 (measure a
+# temporary carry early and repair both signs later, -1/2): 1,384.57 expected Toffolis, 36 qubits.
+V7_SHA = '694e6a31d0301f6eedc2d390160609d22b3179f984af0a60bc1eaabec8ce784b'
+V8_SHA = 'a57c3cacf04c47b6b8c7923cb2b9724a7a46c9130d5379731a246d271bdad9ca'
+V9_SHA = '2815380b54e80166ebe70a2674de46e172624c58b1da6eab5eea4da8339be846'
+V10_SHA = '9b6fc658b5d051784c07a81ae613939778c35a05647e8e09f80ca6fbe9670bb0'
+V11_SHA = '54879dd23bfb291e5bb74963ac31430bacc6dbb319b57ec6a978a92be398b0fe'
+
+
+def second_route(v):
+    # Conditional second-carry recipe credited to Kaliden Aiarys, Apache-2.0.
+    def cond(bit,body):
+        return [f'PUSH_CONDITION if b{bit}',*body,'POP_CONDITION']
+    def signs(pairs):
+        return [f'CZ q{x} q{y}' if x!=y else f'Z q{x}' for x,y in pairs]
+    front=[(17,18),(17,19),(17,21),(17,32),(17,34),(18,19),(18,20),(18,33),(19,20),(19,32),(19,33),(19,34),(19,35),(20,20),(20,33),(20,34),(20,35),(21,21),(32,33),(32,34),(33,33),(34,34)]
+    back=[(17,32),(18,34),(21,32)]
+    test=['BIT_INVERT b1499','BIT_INVERT b1499 if b116','BIT_INVERT b1499 if b610','BIT_INVERT b340','BIT_INVERT b1501']
+    test+=cond(399,cond(340,cond(1501,['BIT_INVERT b1498 if b1499'])))
+    test+=['BIT_INVERT b1501','BIT_INVERT b340']
+    basis=['CX q18 q17','CX q19 q17','CX q20 q17','CX q19 q21']
+    sign=basis+['CCZ q17 q21 q19']+basis[::-1]
+    flip=['BIT_INVERT b399 if b1498']
+    patches={18952:test+cond(1498,signs(front)),19166:['CZ q19 q32 if b1498'],19254:['BIT_INVERT b482']+cond(482,cond(1498,sign))+['BIT_INVERT b482'],19501:flip,20167:cond(1498,signs(back)),20730:flip}
+    assert all('b1498' not in s and 'b1499' not in s for s in v)
+    res=v[:]
+    for i in sorted(patches,reverse=True):res[i:i]=patches[i]
+    return res
+
+
+# V3: the 195 patterns q14..q21 take over all 3,133,452 inputs (a test fixture), and the 8-product rewrite of the
+# window [32106, 32282) of the V2 text (offsets include the 23 register declarations).
+RIPPLE_PATTERNS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 44, 45, 46, 47, 48, 49, 50,
+    51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78,
+    79, 80, 81, 83, 85, 87, 96, 101, 105, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123,
+    124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146,
+    147, 148, 149, 150, 151, 152, 154, 156, 158, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177,
+    178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 200,
+    201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 211, 212, 213, 214, 215, 216, 217, 219, 223, 225, 229, 230, 231,
+    232, 233, 234, 235, 236, 237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254,
+    255]
+RIPPLE_REWRITE = ['CCX q20 q15 q25', 'CX q25 q20', 'CX q25 q14', 'CX q16 q14', 'CX q14 q20', 'CCX q14 q20 q26',
+    'CX q14 q20', 'CX q16 q14', 'CX q25 q14', 'CX q25 q20', 'CX q26 q17', 'CX q25 q14', 'CX q21 q17', 'CX q16 q14',
+    'CCX q17 q14 q27', 'CX q16 q14', 'CX q21 q17', 'CX q25 q14', 'CX q26 q17', 'CX q27 q16', 'CX q21 q17',
+    'CX q21 q16', 'CX q17 q16', 'CCX q16 q17 q28', 'CX q17 q16', 'CX q21 q16', 'CX q21 q17', 'CX q27 q16',
+    'CX q28 q16', 'CX q28 q14', 'CX q27 q14', 'CX q26 q16', 'CX q26 q14', 'CX q25 q16', 'CX q25 q14', 'CX q21 q14',
+    'CX q20 q16', 'CX q18 q16', 'CX q18 q14', 'CX q17 q16', 'CX q16 q14', 'CCX q16 q14 q30', 'CX q16 q14',
+    'CX q17 q16', 'CX q18 q14', 'CX q18 q16', 'CX q20 q16', 'CX q21 q14', 'CX q25 q14', 'CX q25 q16', 'CX q26 q14',
+    'CX q26 q16', 'CX q27 q14', 'CX q28 q14', 'CX q28 q16', 'CX q28 q17', 'CCX q17 q18 q31', 'CX q28 q17',
+    'CX q31 q16', 'CX q31 q14', 'CX q30 q16', 'CX q28 q16', 'CX q28 q14', 'CX q27 q16', 'CX q21 q16', 'CX q21 q14',
+    'CX q20 q14', 'CX q19 q16', 'CX q19 q14', 'CX q18 q16', 'CX q18 q14', 'CX q17 q14', 'CX q14 q16',
+    'CCX q14 q16 q32', 'CX q14 q16', 'CX q17 q14', 'CX q18 q14', 'CX q18 q16', 'CX q19 q14', 'CX q19 q16',
+    'CX q20 q14', 'CX q21 q14', 'CX q21 q16', 'CX q27 q16', 'CX q28 q14', 'CX q28 q16', 'CX q30 q16', 'CX q31 q14',
+    'CX q31 q16', 'CX q32 q16', 'CX q32 q14', 'CX q28 q16', 'CX q27 q16', 'CX q21 q14', 'CX q20 q14', 'CX q19 q14',
+    'CX q18 q16', 'CX q14 q16', 'CCX q14 q16 q33', 'CX q14 q16', 'CX q18 q16', 'CX q19 q14', 'CX q20 q14',
+    'CX q21 q14', 'CX q27 q16', 'CX q28 q16', 'CX q32 q14', 'CX q32 q16', 'PUSH_CONDITION if b340', 'NEG', 'Z q14',
+    'Z q20', 'Z q21', 'CZ q21 q14', 'CZ q21 q19', 'CZ q21 q20', 'POP_CONDITION', 'X q33', 'X q20', 'X q16', 'X q14',
+    'CX q33 q31', 'CX q33 q19', 'CX q32 q33', 'CX q32 q31', 'CX q32 q19', 'CX q32 q18', 'CX q32 q16', 'CX q32 q14',
+    'CX q31 q33', 'CX q31 q30', 'SWAP q32 q31', 'CX q30 q32', 'CX q30 q19', 'CX q28 q33', 'CX q28 q18',
+    'SWAP q32 q28', 'CX q27 q26', 'CX q27 q21', 'CX q27 q19', 'CX q26 q27', 'CX q26 q21', 'CX q26 q19', 'CX q26 q18',
+    'CX q25 q21', 'CX q25 q19', 'CX q25 q16', 'CX q21 q33', 'CX q21 q19', 'CX q21 q18', 'CX q21 q17', 'SWAP q30 q21',
+    'CX q20 q33', 'CX q20 q30', 'CX q20 q18', 'CX q20 q17', 'CX q20 q16', 'CX q20 q14', 'CX q19 q31', 'CX q19 q18',
+    'CX q19 q16', 'CX q19 q14', 'CX q18 q21', 'CX q18 q16', 'CX q18 q14', 'SWAP q20 q18', 'CX q17 q33', 'CX q17 q31',
+    'CX q17 q30', 'CX q16 q31', 'CX q16 q28', 'CX q16 q19', 'CX q16 q14', 'SWAP q18 q16', 'CX q15 q25', 'CX q14 q26',
+    'CX q14 q21', 'CX q14 q20', 'CX q14 q17', 'SWAP q16 q14', 'HMR q33 b0', 'PUSH_CONDITION if b0', 'CZ q18 q14',
+    'CZ q18 q15', 'CZ q18 q16', 'CZ q18 q17', 'CZ q19 q18', 'CZ q21 q20', 'CZ q25 q18', 'CZ q26 q19', 'CZ q27 q18',
+    'CZ q28 q19', 'CZ q28 q21', 'CZ q30 q14', 'CZ q30 q15', 'CZ q30 q16', 'CZ q30 q17', 'CZ q30 q25', 'CZ q30 q27',
+    'CZ q31 q19', 'CZ q32 q18', 'CZ q32 q30', 'POP_CONDITION', 'HMR q32 b0', 'PUSH_CONDITION if b0', 'CZ q20 q14',
+    'CZ q20 q15', 'CZ q20 q16', 'CZ q20 q17', 'CZ q25 q20', 'CZ q27 q20', 'CZ q30 q14', 'CZ q30 q15', 'CZ q30 q16',
+    'CZ q30 q17', 'CZ q30 q25', 'CZ q30 q27', 'CZ q31 q14', 'CZ q31 q15', 'CZ q31 q16', 'CZ q31 q17', 'CZ q31 q25',
+    'CZ q31 q27', 'POP_CONDITION', 'HMR q31 b0', 'PUSH_CONDITION if b0', 'CZ q17 q14', 'CZ q17 q15', 'CZ q19 q16',
+    'CZ q19 q17', 'CZ q19 q18', 'CZ q21 q18', 'CZ q21 q19', 'CZ q25 q17', 'CZ q26 q14', 'CZ q26 q15', 'CZ q26 q19',
+    'CZ q26 q25', 'CZ q28 q19', 'CZ q28 q21', 'CZ q30 q16', 'CZ q30 q17', 'CZ q30 q26', 'POP_CONDITION', 'HMR q30 b0',
+    'PUSH_CONDITION if b0', 'CX q28 q20', 'CX q20 q19', 'CCZ q18 q19 q20', 'CX q20 q19', 'CX q28 q20', 'NEG', 'Z q14',
+    'Z q15', 'CZ q15 q14', 'Z q16', 'CZ q16 q14', 'CZ q16 q15', 'Z q17', 'Z q18', 'CZ q18 q16', 'CZ q18 q17', 'Z q19',
+    'CZ q19 q18', 'Z q20', 'CZ q20 q19', 'Z q21', 'CZ q25 q16', 'CZ q26 q18', 'CZ q28 q19', 'POP_CONDITION',
+    'HMR q28 b0', 'PUSH_CONDITION if b0', 'CZ q18 q16', 'CZ q18 q17', 'CZ q26 q18', 'POP_CONDITION', 'HMR q27 b0',
+    'PUSH_CONDITION if b0', 'CZ q16 q14', 'CZ q16 q15', 'CZ q25 q16', 'POP_CONDITION', 'HMR q26 b0',
+    'PUSH_CONDITION if b0', 'CZ q17 q16', 'POP_CONDITION', 'HMR q25 b0', 'PUSH_CONDITION if b0', 'CZ q15 q14',
+    'POP_CONDITION', 'PUSH_CONDITION if b2', 'NEG', 'Z q20', 'Z q21', 'CZ q21 q20', 'POP_CONDITION',
+    'PUSH_CONDITION if b4', 'NEG', 'Z q20', 'Z q21', 'CZ q21 q20', 'POP_CONDITION']
+
+
+def ripple_signs(tape):
+    """Wires and the coefficient of every measurement sign on the 195 patterns (bit-packed)."""
+    patterns = RIPPLE_PATTERNS
+    one=(1<<len(patterns))-1
+    values=[0]*36
+    for j in range(8):
+        values[14+j]=sum(((x>>j)&1)<<i for i,x in enumerate(patterns))
+    signs={2:0,4:0,340:0}
+    cond=None
+    fresh=10000
+    half=0
+    for line in tape:
+        op,*args=line.split()
+        wires=[int(z[1:])for z in args if z.startswith('q')]
+        if op=='PUSH_CONDITION':
+            assert cond is None
+            cond=int(args[-1][1:]) or fresh
+        elif op=='POP_CONDITION':
+            assert half==0
+            cond=None
+        elif op in ('X','CX','CCX'):
+            v=one
+            for w in wires[:-1]:v &= values[w]
+            values[wires[-1]] ^= v
+        elif op=='SWAP':
+            a,b=wires
+            values[a],values[b]=values[b],values[a]
+        elif op=='HMR':
+            assert args[-1]=='b0'
+            fresh+=1
+            signs[fresh]=values[wires[0]]
+            values[wires[0]]=0
+        elif op in ('Z','CZ','CCZ','NEG','Z_POW'):
+            key=cond if cond is not None else int(args[-1][1:])
+            v=one
+            for w in wires:v &= values[w]
+            if op=='Z_POW':
+                if float(args[-1])==1.5:signs[key]^=v
+                else:assert float(args[-1])==.5
+                signs[key]^=half&v
+                half^=v
+            else:signs[key]^=v
+        else:raise ValueError(op)
+    assert not half and not any(signs[i]for i in signs if i>10000)
+    return values, [signs[i] for i in (2,4,340)]
+
+
+def three_carries(compiled):
+    """V3 on the V2 text: nine products -> eight and one CCZ on half the shots (-1/2 expected Toffoli)."""
+    lo, hi = 32106, 32282
+    block = compiled[lo:hi]
+    assert block[0]=='CCX q20 q15 q26' and compiled[hi]=='CX q22 q34'
+    assert sum(g.startswith("CCX ") for g in block)==9
+    assert [s.split()[0] for s in RIPPLE_REWRITE].count("CCX")==8
+    assert ripple_signs(block)==ripple_signs(RIPPLE_REWRITE)
+    return compiled[:lo]+RIPPLE_REWRITE+compiled[hi:]
+
+
+# V4: the 256 projected patterns of wires 7, 8, 10-14, 25-28 just before instruction 28,925 (a test fixture), and the
+# three edits of the V3 text.
+CARRY_KEYS = [7, 8, 10, 11, 12, 13, 14, 25, 26, 27, 28]
+CARRY_ROWS = [11, 12, 20, 31, 39, 85, 86, 96, 105, 106, 109, 110, 113, 114, 115, 120, 149, 150, 160, 169, 170, 173,
+    174, 177, 178, 179, 184, 203, 204, 212, 223, 231, 256, 259, 260, 261, 263, 273, 298, 301, 310, 322, 328, 331, 332,
+    335, 350, 377, 386, 392, 395, 396, 399, 414, 441, 448, 451, 452, 453, 455, 465, 490, 493, 502, 515, 520, 539, 540,
+    548, 549, 550, 559, 567, 569, 570, 573, 574, 577, 578, 624, 641, 642, 688, 707, 712, 731, 732, 740, 741, 742, 751,
+    759, 761, 762, 765, 766, 774, 784, 786, 787, 788, 791, 814, 841, 853, 856, 859, 860, 863, 865, 890, 893, 905, 917,
+    920, 923, 924, 927, 929, 954, 957, 966, 976, 978, 979, 980, 983, 1006, 1024, 1033, 1034, 1037, 1038, 1041, 1042,
+    1043, 1048, 1067, 1068, 1076, 1087, 1095, 1141, 1142, 1159, 1205, 1206, 1216, 1225, 1226, 1229, 1230, 1233, 1234,
+    1235, 1240, 1259, 1260, 1268, 1279, 1305, 1312, 1315, 1316, 1317, 1319, 1329, 1354, 1357, 1366, 1378, 1384, 1387,
+    1388, 1391, 1406, 1418, 1421, 1430, 1442, 1448, 1451, 1452, 1455, 1470, 1497, 1504, 1507, 1508, 1509, 1511, 1521,
+    1552, 1571, 1576, 1595, 1596, 1604, 1605, 1606, 1615, 1623, 1625, 1626, 1629, 1630, 1633, 1634, 1668, 1669, 1670,
+    1679, 1687, 1689, 1690, 1693, 1694, 1697, 1698, 1744, 1763, 1768, 1787, 1788, 1793, 1818, 1821, 1830, 1840, 1842,
+    1843, 1844, 1847, 1870, 1897, 1909, 1912, 1915, 1916, 1919, 1934, 1961, 1973, 1976, 1979, 1980, 1983, 1985, 2010,
+    2013, 2022, 2032, 2034, 2035, 2036, 2039]
+CARRY_PATCHES = [[28925, 28942, ['CX q7 q27', 'CX q8 q27', 'CX q12 q27', 'CX q26 q27', 'CCX q11 q27 q32',
+    'CX q26 q27', 'CX q12 q27', 'CX q8 q27', 'CX q7 q27', 'CX q11 q32', 'CX q12 q32', 'CX q13 q32', 'CX q26 q32',
+    'CX q28 q32', 'CX q10 q26', 'CX q10 q11', 'X q10', 'X q11']], [29008, 29018, ['SWAP q27 q9']], [29248, 29295,
+    ['HMR q32 b0', 'PUSH_CONDITION if b0', 'NEG', 'Z q8', 'CZ q8 q7', 'CZ q9 q7', 'CZ q9 q8', 'Z q10', 'CZ q10 q8',
+    'CZ q11 q7', 'CZ q11 q8', 'CZ q11 q10', 'CZ q12 q9', 'CZ q12 q11', 'Z q13', 'CZ q13 q11', 'CZ q13 q12', 'Z q25',
+    'CZ q25 q11', 'CZ q25 q12', 'CZ q26 q8', 'CZ q26 q9', 'CZ q28 q7', 'CZ q28 q8', 'POP_CONDITION', 'HMR q9 b0',
+    'PUSH_CONDITION if b0', 'Z q8', 'CZ q8 q7', 'Z q10', 'CZ q10 q7', 'CZ q11 q10', 'Z q12', 'Z q26', 'CZ q26 q8',
+    'CZ q26 q11', 'POP_CONDITION']]]
+
+
+def check_carry(rows, keys, patches, reference):
+    """Atakan Aldemir's bit-packed check of the direct carry on the observed input projection."""
+    from itertools import product
+    one = (1 << len(rows)) - 1
+    start = [0]*36
+    for j, k in enumerate(keys):
+        start[k] = sum(((v >> j) & 1) << i for i, v in enumerate(rows))
+
+    def affine_product(lines, q):
+        q = q.copy()
+        for line in lines:
+            op, *fields = line.split()
+            wires = [int(x[1:]) for x in fields]
+            y = one
+            for j in wires[:-1]:
+                y &= q[j]
+            assert op in ('X', 'CX', 'CCX')
+            q[wires[-1]] ^= y
+        return q
+
+    old = affine_product(reference[28925:28942], start)
+    new = affine_product(patches[0][2], start)
+    assert old[32] == new[32]
+    assert all(old[k] == new[k] for k in range(36) if k not in (9, 27))
+    assert new[9] == 0 and new[27] == start[27]
+    q = affine_product(reference[28945:28967], new)
+    assert patches[1][2] == ["SWAP q27 q9"]
+    q[9], q[27] = q[27], q[9]
+    q[27], q[32] = q[32], q[27]
+    assert q[27] == old[32]
+    untouched = (7,8,9,10,11,12,13,25,26,27,28)
+    for line in reference[29019:29197]:
+        op, *args = line.split()
+        if op in ("X", "CX", "CCX", "HMR", "SWAP"):
+            targets = args[:1] if op == "HMR" else args if op == "SWAP" else args[-1:]
+            assert all(int(w[1:]) not in untouched for w in targets)
+    for outcomes in product((0, 1), repeat=3):
+        bits = iter(outcomes)
+        scratch = q.copy()
+        scratch[33] = scratch[34] = scratch[35] = 0
+        stack = [True]
+        for line in reference[29197:29247]:
+            op, *args = line.split()
+            if op == 'HMR':
+                m = next(bits)
+                scratch[int(args[0][1:])] = 0
+            elif op == 'PUSH_CONDITION':
+                stack.append(stack[-1] and m)
+            elif op == 'POP_CONDITION':
+                stack.pop()
+            elif stack[-1] and op in ('X','CX','CCX'):
+                scratch = affine_product([line], scratch)
+            else:
+                assert op in ('Z','CZ','Z_POW','X','CX','CCX')
+        assert stack == [True]
+        assert all(scratch[k] == q[k] for k in untouched)
+    q[27], q[32] = q[32], q[27]
+    signs = []
+    for line in patches[2][2]:
+        op, *args = line.split()
+        if op == "HMR":
+            k = int(args[0][1:])
+            signs.append(q[k])
+            q[k] = 0
+        elif op in ("Z", "CZ", "NEG"):
+            term = one
+            for w in args:
+                term &= q[int(w[1:])]
+            signs[-1] ^= term
+        else:
+            assert op in ("PUSH_CONDITION", "POP_CONDITION")
+    assert q[32] == q[9] == q[27] == 0 and signs == [0, 0]
+    return len(rows)
+
+
+def direct_carry(compiled):
+    """V4 on the V3 text: c = x11 (x7+x8+x12+x26+x27) + x11+x12+x13+x26+x28 on the reachable states, so the first two
+    carries take one product instead of two (-1 Toffoli on every shot)."""
+    check_carry(CARRY_ROWS, CARRY_KEYS, CARRY_PATCHES, compiled)
+    assert sum(line.startswith("CCX ") for line in compiled) == 1507
+    compiled = list(compiled)
+    for lo, hi, replacement in reversed(CARRY_PATCHES):
+        compiled[lo:hi] = replacement
+    assert sum(line.startswith("CCX ") for line in compiled) == 1506
+    return compiled
+
+
+# Measure Early: start, exclusive stop and replacement on the V4 text read back from its KMB (33,438 lines).
+DELAY_EDITS = [[27103, 27124, ['CX q21 q25']], [27234, 27234, ['HMR q35 b25', 'CX q20 q28', 'CX q0 q28', 'CX q31 q28',
+    'CX q34 q20', 'CCX q20 q28 q35', 'CX q34 q35', 'CX q34 q20', 'CX q31 q28', 'CX q0 q28', 'CX q20 q28',
+    'CX q35 q25']], [27248, 27261, ['HMR q9 b26']], [27281, 27294, ['PUSH_CONDITION if b25', 'CZ q9 q20', 'CZ q9 q27',
+    'CZ q20 q27', 'POP_CONDITION', 'PUSH_CONDITION if b26', 'CX q31 q28', 'X q28', 'CZ q21 q28', 'CX q21 q28',
+    'CZ q9 q28', 'CX q9 q20', 'CX q9 q27', 'CCZ q20 q27 q28', 'CX q9 q27', 'CX q9 q20', 'CX q21 q28', 'X q28',
+    'CX q31 q28', 'POP_CONDITION']], [27321, 27327, []]]
+
+
+def check_delayed_terms(reference, edits):
+    """Atakan Aldemir's window check: all 16,384 assignments of the 14 active wires (q9, q35 clean), wires and every
+    measurement sign compared, each fresh readout with its own sign."""
+    from functools import reduce
+    from operator import and_
+    lo, hi = 27103, 27327
+    window = reference[lo:hi]
+    proposed = window.copy()
+    for start, stop, lines in reversed(edits):
+        assert lo <= start <= stop <= hi
+        proposed[start-lo:stop-lo] = lines
+    assert not any(set(row.split()) & {"b25", "b26"} for row in reference[hi:])
+
+    def fields(line):
+        terms, _, cond = line.partition(" if ")
+        op, *args = terms.split()
+        wires = [int(x[1:]) for x in args if x.startswith("q")]
+        return op, wires, args[-1] if args else None, cond
+
+    controls = {w for row in window + proposed for w in fields(row)[1]} - {9, 35}
+    assert len(controls) == 14
+    size = 1 << len(controls)
+    one = (1 << size) - 1
+    initial = [0]*36
+    for j, wire in enumerate(sorted(controls)):
+        block = 1 << j
+        repeat = one // ((1 << (2*block)) - 1)
+        initial[wire] = repeat * (((1 << block) - 1) << block)
+
+    def run(lines):
+        q = initial.copy()
+        channel = None
+        signs = {}
+        readout = {}
+        for i, row in enumerate(lines):
+            op, w, arg, cond = fields(row)
+            if op == "PUSH_CONDITION":
+                assert channel is None
+                channel = readout.get(cond, cond)
+                previous = q.copy()
+                low = high = 0
+            elif op == "POP_CONDITION":
+                assert channel is not None and q == previous and low == 0
+                signs[channel] = signs.get(channel, 0) ^ high
+                channel = None
+            elif op == "X":
+                q[w[0]] ^= one
+            elif op == "CX":
+                q[w[1]] ^= q[w[0]]
+            elif op == "CCX":
+                q[w[2]] ^= q[w[0]] & q[w[1]]
+            elif op == "HMR":
+                assert channel is None
+                readout[arg] = ("outcome", i)
+                signs[readout[arg]] = q[w[0]]
+                q[w[0]] = 0
+            else:
+                assert op in ("Z", "CZ", "CCZ", "Z_POW") and channel is not None
+                t = reduce(and_, (q[j] for j in w), one)
+                if op != "Z_POW":
+                    high ^= t
+                elif arg == "0.5":
+                    high ^= low & t
+                    low ^= t
+                else:
+                    assert arg == "1.5"
+                    low ^= t
+                    high ^= low & t
+        assert channel is None
+        assert all(s == 0 for tag, s in signs.items() if isinstance(tag, tuple))
+        return q, {key: s for key, s in signs.items() if s}
+
+    assert run(window) == run(proposed)
+    for gate, counts in (("CCX", (9, 8)), ("HMR", (6, 5)), ("CCZ", (0, 1))):
+        assert tuple(sum(line.startswith(gate + " ") for line in tape)
+                     for tape in (window, proposed)) == counts
+    return size
+
+
+def measure_early(rows):
+    """Measure Early on the V4 text: compute the carry T once, measure B early to free q35 and C to free q9, and
+    repair their signs with pairwise phases and one CCZ when C reads one (9 -> 8.5 expected Toffolis)."""
+    assert len(rows) == 33438
+    check_delayed_terms(rows, DELAY_EDITS)
+    rows = list(rows)
+    for start, stop, replacement in reversed(DELAY_EDITS):
+        rows[start:stop] = replacement
+    assert sum(s.startswith("CCX ") for s in rows) == 1505
+    return rows
+
+
 def e1073_bytes():
     blob = base64.b64decode(E1073_XZ_B64, validate=True)
     assert hashlib.sha256(blob).hexdigest() == E1073_XZ_SHA
@@ -523,42 +957,188 @@ def _write(km, lines, out):
     return _sha(out), c.num_qubits, len(c)
 
 
+# ---- Sargis Khachatryan (avazaku), "Three CZs Beat Ten Gates" (Dec 30 2026, Apache-2.0), code cell 4 unchanged ----
+# Each conditional phase block of at most eight wires is simulated on every row (phase exponent of i mod 4, wires
+# restored); its sign is fitted by a quadratic form from the 0-, 1- and 2-hot rows and the fit is used only when every
+# row agrees and it is shorter. On Measure Early: 530 blocks (515 ten-instruction majority signs -> three CZs), 3,630
+# instructions fewer, 16 fits refused; the same Toffolis, T and rotations (54879dd2).
+def run_phase(block, wires):
+    import numpy as np
+    rows = np.arange(1 << len(wires), dtype=np.int32)
+    initial = {w: (rows >> i) & 1 for i, w in enumerate(wires)}
+    bits = initial.copy()
+    phase = np.zeros_like(rows)
+    for line in block:
+        op, *args = line.split()
+        if 'if' in args:
+            return
+        if op == 'CX':
+            a, b = args
+            bits[b] = bits[b] ^ bits[a]
+        elif op == 'X':
+            bits[args[0]] = bits[args[0]] ^ 1
+        elif op in ('Z', 'CZ', 'CCZ', 'NEG'):
+            term = 1
+            for w in args:
+                term = term & bits[w]
+            phase += 2 * term
+        elif op == 'Z_POW' and args[1] in ('0.5', '1.5'):
+            phase += (1 if args[1] == '0.5' else -1) * bits[args[0]]
+        else:
+            return
+    if all(np.array_equal(bits[w], initial[w]) for w in wires):
+        return phase % 4
+
+
+def quadratic(sign, wires):
+    gates = ['NEG'] if sign[0] else []
+    for i, w in enumerate(wires):
+        if sign[1 << i] ^ sign[0]:
+            gates.append('Z ' + w)
+    for i, j in combinations(range(len(wires)), 2):
+        a, b = 1 << i, 1 << j
+        if sign[a | b] ^ sign[a] ^ sign[b] ^ sign[0]:
+            gates.append(f'CZ {wires[i]} {wires[j]}')
+    return gates
+
+
+def reduce_blocks(tape):
+    import numpy as np
+    result, edits, rejected = [], [], []
+    start = 0
+    for i, line in enumerate(tape):
+        if not line.startswith('PUSH_CONDITION '):
+            continue
+        end = tape.index('POP_CONDITION', i + 1)
+        body = tape[i + 1:end]
+        wires = sorted({w for row in body for w in row.split() if w.startswith('q')})
+        if not 1 <= len(wires) <= 8:
+            continue
+        phase = run_phase(body, wires)
+        if phase is None or np.any(phase % 2):
+            continue
+        gates = quadratic(phase // 2, wires)
+        replay = run_phase(gates, wires)
+        wrong = np.flatnonzero(replay != phase)
+        if len(wrong):
+            rejected.append((i, wires, len(wrong), len(phase), int(wrong[0])))
+            continue
+        if len(gates) >= len(body):
+            continue
+        assert start <= i
+        result.extend(tape[start:i + 1])
+        result.extend(gates)
+        start = end
+        edits.append((i, len(body), len(gates), len(phase)))
+    result.extend(tape[start:])
+    return result, edits, rejected
+# ---- end of Sargis Khachatryan's code ----
+
+
+def three_czs(tape):
+    """Sargis Khachatryan's block rewrite on the Measure Early text (read back from its KMB), with his checks."""
+    slim, edits, rejected = reduce_blocks(tape)
+    assert len(edits) == 530 and len(tape) - len(slim) == 3630 and len(rejected) == 16
+    return slim
+
+
+# Levels past V5, in order: Carry Paths V1 (v6), V2 (v7), V3 (v8), V4 (v9), Measure Early (v10), Three CZs (v11).
+CHAIN = ('v6', 'v7', 'v8', 'v9', 'v10', 'v11')
+
+
+def carry_chain(km, v5_data, level, out):
+    """Atakan Aldemir's carry edits on V5 (its KMB bytes) up to ``level``, as his notebooks apply them: V1 and V2 on
+    the V5 text read back from its KMB, V3 and V4 on the V2 / V3 text in memory, Measure Early on the V4 text read
+    back from its KMB. Every intermediate is written to ``out`` and must match its published hash."""
+    stop = CHAIN.index(level)
+    check_interface()
+    rows = carry_paths(_lines(km, v5_data))
+    if stop == 0:
+        return _write(km, rows, out)
+    steps = [(second_route, V7_SHA), (three_carries, V8_SHA), (direct_carry, V9_SHA)]
+    for edit, want in steps[:stop]:
+        rows = edit(rows)
+        s, nq, n = _write(km, rows, out)
+        if s != want:
+            return s, nq, n
+    if level in ('v10', 'v11'):
+        return measure_early_file(km, Path(out).read_bytes(), out, level)
+    return s, nq, n
+
+
+def measure_early_file(km, v9_data, out, level='v10'):
+    """Measure Early on Carry Paths V4 (its KMB bytes); with level 'v11' then Three CZs on the result read back."""
+    s, nq, n = _write(km, measure_early(_lines(km, v9_data)), out)
+    if level == 'v11' and s == V10_SHA:
+        s, nq, n = three_czs_file(km, Path(out).read_bytes(), out)
+    return s, nq, n
+
+
+def three_czs_file(km, v10_data, out):
+    return _write(km, three_czs(_lines(km, v10_data)), out)
+
+
 def build(src, out, patch=True):
     """Write V12 (6e067667 head and tail around E1073's middle) to out, then with ``patch`` Atakan Aldemir's edits on
-    it: 'v3' (or True for the old behaviour) the V3 sign move, 'v4' the V4 second route, 'v5' (the default stage) V4 plus
-    the V5 kept carry. Return (sha256, qubits, instructions, V12 sha256)."""
+    it: 'v3' (or True for the old behaviour) the V3 sign move, 'v4' the V4 second route, 'v5' V4 plus the V5 kept
+    carry, 'v6' to 'v11' V5 plus the CHAIN edits ('v10' ends at Measure Early 9b6fc658; 'v11', the default stage, adds
+    Three CZs, 54879dd2). ``src`` may also be V12 (0ee2e5dc) or V5 (87e4377f) itself, as FAST mode attaches them, V4 of
+    Carry Paths (2815380b, 'v10' / 'v11') or Measure Early (9b6fc658, 'v11' only). Return (sha256, qubits,
+    instructions, V12 sha)."""
     import kickmix as km
-    seq = _lines(km, Path(src).read_bytes())
-    mid = _lines(km, e1073_bytes())
-    revised = make(seq, mid)
-    s12, nq, n = _write(km, revised, out)
+    data = Path(src).read_bytes()
+    sha_in = hashlib.sha256(data).hexdigest()
+    level = 'v3' if patch is True else patch
+    if sha_in == V10_SHA:
+        if level != 'v11':
+            raise ValueError(f'a Measure Early input only takes the v11 edit, not {patch!r}')
+        return (*three_czs_file(km, data, out), V12_SHA)
+    if sha_in == V9_SHA:
+        if level not in ('v10', 'v11'):
+            raise ValueError(f'a Carry Paths V4 input only takes the v10 / v11 edits, not {patch!r}')
+        return (*measure_early_file(km, data, out, level), V12_SHA)
+    if sha_in == V5_SHA:
+        if level not in CHAIN:
+            raise ValueError(f'a V5 input only takes the {"/".join(CHAIN)} edits, not {patch!r}')
+        return (*carry_chain(km, data, level, out), V12_SHA)
+    if sha_in == V12_SHA:
+        Path(out).write_bytes(data)
+        s12, nq, n = V12_SHA, 36, None
+    else:
+        seq = _lines(km, data)
+        mid = _lines(km, e1073_bytes())
+        s12, nq, n = _write(km, make(seq, mid), out)
     if not patch or s12 != V12_SHA:
         return s12, nq, n, s12
-    buf = BytesIO()
-    km.Circuit.from_file(str(out), format='kmb').to_file(buf, format='kmx')
-    rows = buf.getvalue().decode().splitlines()
-    level = 'v3' if patch is True else patch
+    rows = _lines(km, Path(out).read_bytes())
     if level == 'v3':
         lines = sign_move(rows)
     elif level == 'v4':
         lines = route_v4(rows)
-    elif level == 'v5':
+    elif level == 'v5' or level in CHAIN:
         lines = carry_v5(rows, route_v4(rows))
     else:
         raise ValueError(f'unknown patch level {patch!r}')
     s, nq, n = _write(km, lines, out)
+    if level in CHAIN and s == V5_SHA:
+        # Atakan reads V5 back from its kmb, so take the same round trip before the carry-path edits.
+        s, nq, n = carry_chain(km, Path(out).read_bytes(), level, out)
     return s, nq, n, s12
 
 
-PATCH_SHA = {'v3': PATCHED_SHA, 'v4': V4_SHA, 'v5': V5_SHA}
+PATCH_SHA = {'v3': PATCHED_SHA, 'v4': V4_SHA, 'v5': V5_SHA, 'v6': V6_SHA, 'v7': V7_SHA, 'v8': V8_SHA, 'v9': V9_SHA,
+             'v10': V10_SHA, 'v11': V11_SHA}
+# Inputs the stage accepts: the carry-reuse inverse it rebuilds V12 from, V12 itself, V5 (for the CHAIN edits),
+# Carry Paths V4 (for Measure Early on) and Measure Early (for Three CZs alone).
+INPUT_SHAS = (SOURCE_SHA, V12_SHA, V5_SHA, V9_SHA, V10_SHA)
 
 
 def cmd_invsqrt_shared(a):
     src, out = Path(a['src']), Path(a['out'])
     sha_in = _sha(src)
-    if sha_in != SOURCE_SHA:
-        raise ValueError(f'invsqrt_shared needs the carry-reuse inverse {SOURCE_SHA[:8]}, got {sha_in[:8]}')
-    patch = a.get('patch', 'v5')
+    if sha_in not in INPUT_SHAS:
+        raise ValueError(f'invsqrt_shared needs the carry-reuse inverse {SOURCE_SHA[:8]} (or V12 / V5 / V9 / V10), got {sha_in[:8]}')
+    patch = a.get('patch', 'v11')
     patch = 'v3' if patch is True else patch
     s, nq, n, s12 = build(src, out, patch)
     want = PATCH_SHA[patch] if patch else V12_SHA

@@ -357,3 +357,25 @@ Rebuilt from Atakan Aldemir's V5 decoder (f05f4d57), byte-identical to both publ
 | 8c412818 | 304,325,617,949.46234 | 315,389.1618 | 33.98255 (Areeb Ali) |
 
 Both join the dqi pool in `41_dqi_candidates.py` and are ranked by their board draws (LB_BOARD), as the relayouts are.
+
+## Dec 30: Atakan Aldemir's two-parity cache (`stage_dqi_cache.py`)
+His "QCC: Measure Early, Fix the Phase Later" V3 decoder (6bf5eecb), rebuilt from the one-square decoder 14a1e38b in
+~3 s and 64 MB, byte-identical. His code cells 11-19 are carried unchanged; `build` gathers his notebook-level checks:
+1. in each of four measurement-enabled branches (half the shots each), six of the 87 return products feed only two
+   output directions (`front`, `middle` for k = 2: an eight-parity basis). Two parities are saved before the 18
+   readouts and the six products are skipped on the way back;
+2. the phase check borrows eleven inputs as temporary targets (`make_tree`, conditional borrowing);
+3. every window is proved before it is written: all branch outcomes plus a negative control (`certify`, means
+   [29.5, 30.5]) and 54 phase identities (`verify`); four binary windows of the KMB column streams are replaced at
+   pinned offsets (`compile_decoder`, header sizes asserted).
+
+| file | full official run (102,400 shots, 0 value / 0 phase errors) | Toffolis / shot | LB |
+|---|---|---|---|
+| 6bf5eecb | 304,317,012,051.08 (his run; his alternate salt 315,382.45, also clean) | 315,380.2430 | not drawn yet |
+
+In `41_dqi_candidates.py` it is built when 14a1e38b is among the passing files (`DQI_CACHE`, on by default) and shipped
+through DQI_PREFER: a private-board choice, since its public draw is unknown. The cache does not touch the failure
+modes: a hunt with the official sampler (interim: 5 failures in 962,560 shots, ~0.53 per 102,400-shot draw,
+all value errors with ~400-430 of 840 syndrome bits wrong at weights 30-33) and a weight scan (every shot with
+k = 1..17 fails, none with k = 18..35) match the Dec 25-26 picture of this lineage, and the failing shots fail
+identically on 14a1e38b.

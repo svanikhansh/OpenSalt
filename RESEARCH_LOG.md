@@ -968,3 +968,122 @@ kozykappa's table delta (-342 KB; worth 0.25 on 243 M), the four-selector stage 
 replaced by C22 / youich wada, and without its pass 2 it saves 0 CCX), the embedded angle words (-105 KB; read from
 the table's npz) and the C10 records for tables C22 replaces (-50 KB). Chemistry from V5: 243,084,921.216, 12,808 T,
 PASS. The build now fails at 1,000,000 bytes. Projection unchanged: ~34.0093.
+
+## Dec 28 (night): Carry Paths inverse 2f3501ec ported (34.01013 public set); FAST run 97 -> ~20 min
+Board 20:11 UTC: 5,940 teams; us 34.00927 (rank 394); silver 34.01013, bronze 34.00778, top 38.09791. New public sets
+(scratchpad `nb29/`): Atakan Aldemir "QCC: Carry Paths and Phase Budgets" V1 (run 389564710) = his One Square V5 with one
+file changed, the inverse: 34.01007 with dqi 14a1e38b. Areeb Ali 34.01013 = that inverse + his dqi 8c412818 (our set).
+Mizero Lucky Gall "34.0102 Carry Paths Fast" copies Atakan's output zip and runs only the chemistry verifier.
+* **invsqrt 87e4377f -> 2f3501ec** (Atakan's cell 5, carried unchanged as `carry_paths` in `stage_invsqrt_shared`,
+  patch level 'v6', now the default): when b108 = b610 = 0, measure q28 early, keep m on the emptied q33 and rebuild
+  R with one CCX only when b584 needs it: 1,386.71875 -> 1,386.59375 expected Toffolis. Byte-identical rebuild. Our full
+  official run: PASS 58,523.21729834967 (200,540,928 shots, worst 0.998744 at x = 957) = alexchilton v173's receipt.
+  The stage now also starts from V12 0ee2e5dc or V5 87e4377f, which is what FAST attaches (before, it needed 6e067667
+  and never fired in FAST: our 16:51 Kaggle log shipped 0ee2e5dc).
+* Projection: 34.00927 x (58,527.678 / 58,523.217)^(1/3) = **34.01013**, the top public score.
+How the public notebooks ship in minutes: they attach the parent notebook's output (kernel_sources), pin its 18
+member hashes and its verifier reports, patch one file as kmx text, run the full verifier only on that task (or on
+chemistry alone, ~1 min) and inherit the parent's reports for the rest. Our 16:51 FAST run took 97.2 min, 73.4 of them
+in chem_h2i_refit (SLSQP with numeric gradients, no deadline, no gain) and ~6 in the fallback dqi reroll. Fixed:
+the refit has a wall-clock deadline and is off in FAST; FAST skips the reroll when a cheaper board-ranked dqi passes.
+
+Same night, "a little boost" over 34.01013 (none found, scratchpad `v6/`):
+* Value per gate at this set: 1 invsqrt Toffoli/shot ~ +0.007, 1 chemistry loader CCX per pass ~ +0.0035, 1 dqi
+  Toffoli/shot ~ +0.00004.
+* invsqrt 2f3501ec, `tools/invsqrt_audit.py`: classes 1,386.599/shot (35.0 on gates acting only for x <= 4095);
+  conditions (stride 3, seeds 0 and 1): 14 / 13 hits, all on gates acting on <= 24 sampled shots with different bits
+  per seed = chance matches; rare (25 gates acting on <= 256 inputs, exact model): 0 deletable.
+* Chemistry: loaders 1/5/7/11 cost 238 CCX (143 HMR), loader 0 costs 243 (148 HMR). Loader 0 is the first batch: its
+  word register starts at 0, so it has no previous-word bits to use as free factors. Closing the 5 would be ~+0.018 but
+  needs a group-start search of our own (goodpjw2008's is unpublished). Open.
+* FAST trimmed further: the open searches (chem_optimize, chem_weight_refit, chem_compile, invsqrt_optimize,
+  invsqrt_carry) and the untrusted-dqi check are off by default (VQCC_FAST_SEARCH=1, VQCC_VERIFY_UNTRUSTED_DQI=1 put
+  them back); the invsqrt guard uses a TRUSTED full run when the candidate has one. Estimated FAST run ~6-8 min.
+
+## Dec 30: Carry Paths V2-V4, Measure Early and C27 ported (34.03311 public set)
+Board 16:11 UTC: 6,101 teams; us 34.02263 (rank 1011; our Dec 29 16:52 submission); bronze 34.02963, silver 34.04376,
+gold 35.56484, top 38.45076. New public sets (scratchpad `nb30/`): kozykappa "34.03311 | Early Measurement & Hybrid
+DQI", goodpjw2008 v50 "Past the One-Norm Kink | LB 34.0331", youdai0429 forks; all = Atakan Aldemir's Measure Early
+inverse 9b6fc658 + Areeb Ali's dqi 8c412818 (ours) + Borrun's C27 loaders. Lineage, each step byte-identical here:
+* **invsqrt 2f3501ec -> 694e6a31 -> a57c3cac -> 2815380b -> 9b6fc658** (Carry Paths V2: Kaliden Aiarys's second carry
+  -3/128; V3: three carry chains on eight products + half-time CCZ -1/2; V4: direct second carry -1; "Measure Early,
+  Fix the Phase Later": -1/2), in `stage_invsqrt_shared` (levels 'v7'..'v10', default 'v10'). Model 1,384.5703125.
+  Our full official run: PASS **58,450.380173510996** (200,540,928 shots, worst 0.998744 at x = 957) = the receipt.
+* **chemistry 3,193 -> 3,188 CCX per pass**: Borrun's C27 loaders 1/5/7/11 in `stage_chem_c27` (new). Chain C10 ->
+  C22 -> C27 on 0fd9ad9c: PASS **242,895,129.74086997**, 12,798 T = the receipt's chemistry cost.
+* dqi unchanged (8c412818).
+* Projection: the same three costs as the 34.03311 receipt (same inverse and dqi bytes, so the same draws) =
+  **34.03311**, +0.0105 over our board score, above bronze (34.02963), 0.0107 under silver.
+Notebook size: the two ports took it to 997,868 bytes. Left out to make room (both modules stay in src/ with tests):
+`stage_invsqrt_v13` (V13 cannot stack on V12; 2.4 T behind the chain) and `stage_dqi_relayout` (DQI_RELAYOUT now ''
+by default; the one-square decoders beat the beam relayout). Built: 964,319 bytes.
+Checked and not taken: Mirza Ishran V42 (X/CX cancellations, pending, no charged gate), avazaku "Three CZs Beat Ten
+Gates", Kaliden Aiarys's compact build and Areeb Ali's V79 compiler (instruction count and depth only, same cost),
+Kydyrbek Kozykorpesh's compacted loaders (same CCX), jinusun's slack step (table 4e-13 from its limits).
+Silver needs +0.0107: ~1.5 invsqrt Toffolis per shot (+0.0070 each) or ~6 chemistry CCX per pass (+0.0018 each:
+2 of 12,798 charged Toffolis; C27's 5 per pass gave +0.0089). C27's row method does not reach loader 0 (243 CCX): its
+words start at 0, so there are no invariant parities to build the [p = 7] flag from.
+
+## Dec 30 (later): improvement search on the 34.03311 set (no new gain)
+Newer public notebooks (16:30 UTC): nothing above 34.03311. Areeb Ali's V79 and the loader field guide only shorten
+instructions or depth or explain; the guide confirms +0.0018 per chemistry CCX per pass.
+* **invsqrt 9b6fc658, exact audits on all 3,133,452 x:** span (`tools/invsqrt_span.py`, new: is a CCX product
+  linear, or a CCZ product quadratic, in the live wires): 0 hits. phase-temps: 0. rare (16 gates acting on <= 64 x):
+  none deletable. conditions (two seeds): 10/11 hits, all chance matches (the bit changes with the seed). They do show
+  7 unconditional Toffolis (ops 12,322-13,360) that act only for x = 1, 2, 3, and **35.0 Toffolis/shot in gates that
+  act on <= 4,095 inputs** (`classes`). These are the selector x high-bit products of the phase-only A + B window,
+  each feeding one of the 33 rotations: part of the rotation schedule, not a separable special case.
+* **Rotation margin:** LP refit (`rotation_search`) moves the margin 44,650,115 -> 44,650,116 units: already optimal.
+  Worth noting for later: each doubling of the margin is 33 x 0.56 / 4 = 4.6 Toffoli-equivalents per shot (+0.032).
+  The worst x (957) uses 99.874% of its tolerance, so only more precise arithmetic would buy margin.
+* **C27 cleanup products (tables 1, 7, 11: 3 each; table 5: 2), priced, not solved.** Model (scratchpad `c27x/`):
+  at cleanup start the 81 temporaries + H span P (dim 90); a wire can be erased iff its value lies in Q(rest), so
+  reversed it is a closure from span(H). That closure reaches only 14 of 90 (15 for table 5); with Borrun's helpers it
+  reaches all of it (checked on all four tables). One cubic step from S0 would cover everything, but no single helper
+  a*b with a, b in S0 grows the closure. Borrun's helpers have factors deep in P and values in Q(S0), and solving for
+  them is a bilinear (MinRank-type) system: about 148 equations in 2 x 90 unknowns, with ~2^-58 odds per random
+  factor. No body temporary erased early can serve as a fourth seed (none grows the closure), and the body already
+  peaks at 82 temporaries. Keeping the flag wire to the end changes nothing. Worth at most +0.0053 (three tables at -1)
+  and needs an offline algebraic search.
+* dqi: Areeb Ali's offset was 0.07 Toffolis per shot (~3e-6 points); more offsets of that kind cannot matter.
+
+## Dec 30 (evening): Three CZs inverse ported (34.03312); Measure Early V3 dqi priced and not taken
+Board 19:12 UTC: 6,108 teams; us 34.02263 (rank 1053). Bronze 34.03287 (rank 610), silver 34.04414, gold 35.56484.
+The public files sit in two ties: 34.03311 (124 teams, 9b6fc658) and 34.03312 (50 teams, 54879dd2). A private cluster
+sits at 34.0366-34.0368 (about 20 teams since Dec 29 evening), with no public notebook behind it.
+* **invsqrt 54879dd2** (Sargis Khachatryan's "Three CZs Beat Ten Gates", in Areeb Ali's 34.03312, goodpjw2008 v51
+  and Moran Zavdi's "Carry On Reuse"): `stage_invsqrt_shared` level 'v11' (default), his cell 4 unchanged. It is
+  byte-identical from V12, 2815380b and 9b6fc658. Full run PASS 58,450.37519126617 = his figure. The cost is the same
+  but the board draw is confirmed one point higher. Ties go by submission time, so at 34.03311 we would rank about 566
+  (bronze cutoff 610, and the cutoff is rising); at 34.03312 about 442.
+* **dqi 6bf5eecb** (Atakan Aldemir, Measure Early V3: two saved parities across a phase check in four branches, -6 CCX
+  on return; built on his 14a1e38b): two salts PASS, 0 failures, 315,380.24 / 315,382.45 Toffolis per shot (vs
+  315,389.16), 304,317,012,051.08. Projected 34.03347 at a clean draw; 33.9815 with one failed shot (his sensitivity
+  table). His diagnostics reproduce failures at weights 17, 27, 32 and 34 on the parent: the same two modes as our
+  Dec 25 hunt, ~0.75 failed shots per 102,400-shot draw (47% clean). The board shows no draw of it yet (no team at
+  ~34.0335 or ~33.981). Expected value about -0.027, so it is not built (its builder is ~25 KB of code and we have 35 KB
+  left) and is documented in the config as a VQCC_DQI_PREFER-only option.
+* Others: Ibrahim Bamieh's Veritas compacts 54879dd2 further (Kaliden Aiarys's pending-X propagation, Mingkang Yan's
+  phase folding: 25,022 ops). That is the same cost but a new, unconfirmed invsqrt draw, so it is not taken. Areeb
+  Ali's V79 compiler: depth only.
+Projection: 34.03312 (the same three files as the 34.03312 sets, except table 0fd9ad9c vs 31f132eb: ~1e-9).
+
+## Dec 30 (night): Measure Early V3 dqi ported and shipped by default; the failure rate
+* **Port.** `stage_dqi_cache` (Atakan Aldemir's code cells 11-19 unchanged) rebuilds 6bf5eecb from 14a1e38b
+  byte-for-byte in 2.7 s and 64 MB. Input: his Carry Paths V4 output (zip 5835ea26, receipt 942a3f9d), whose dqi is
+  14a1e38b. Cell 41 builds it whenever 14a1e38b passes, so on Kaggle that is from V5 through `stage_dqi_square`, and
+  ships it through DQI_PREFER (VQCC_DQI_CACHE=0 turns it off). The TRUSTED entry is his default-salt run. The notebook
+  builder now strips the JSON indentation (-61 KB, the same document): 949 KB with the new module.
+* **Why ship a file whose public draw is unknown.** The public board keeps the best submission, so a failed draw costs
+  only the slot. The private board redraws every file, and there 6bf5eecb is 9 T/shot cheaper than 8c412818 whatever
+  either file's public draw was.
+* **Failure hunt on 6bf5eecb** (scratch `fail/hunt.py`, the official sampler, seed 11): interim 5 failures in
+  962,560 shots (0.53 per draw; the Dec 25-26 hunts on its ancestors gave 0.61-0.75), all value errors with 398-428
+  syndrome bits wrong, weights 30-33. 315,380.7 T/shot on these shots.
+  Weight scan, 1,024 shots per weight: every shot with k = 1..17 fails (k = 0: half), and none with k = 18..35. The
+  4 failing shots of batches 1338-1899 fail identically on 14a1e38b (same shot, weight and wrong bits), so the cache
+  leaves the failure set unchanged. The fix is still research-scale (Dec 26: ~100 inverters, >= 450 T/shot of guards).
+* **What lowers the chance that a failure counts.** Public: each new file is a new 47% draw (reroll:
+  VQCC_DQI_REROLL_BASE=6bf5eecb..., VQCC_DQI_REROLL=n; the board keeps the best). Private: two finals whose dqi bytes
+  differ are two independent draws, so P(at least one clean) = 1 - 0.53^2 = 72% instead of 47%. The best pair is
+  6bf5eecb plus a reroll of it, both at the cheaper cost.

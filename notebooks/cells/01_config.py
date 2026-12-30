@@ -72,21 +72,41 @@ LB_OBSERVED = {'dqi': {'e00da566299216a372e6b42a43ab6b503a93b694082234d1f8cdf17c
 # Mingkang Yan's relayouts of the V5 decoder (stage_dqi_relayout): only CX/SWAP ops and the input placement change, so
 # the cost at a draw is V5's, but the bytes, and so the board draw, are new. When V5's dqi (f05f4d57) is attached the
 # notebook rebuilds this layout (byte-checked against his file) and lets it compete. '' turns it off.
-DQI_RELAYOUT = os.environ.get('VQCC_DQI_RELAYOUT', 'beam')
+# Off since Dec 30: the one-square decoders below (8c412818) beat it, and stage_dqi_relayout is left out of the
+# notebook to keep it under Kaggle's 1 MB (the module stays in src/opensalt for 'beam').
+DQI_RELAYOUT = os.environ.get('VQCC_DQI_RELAYOUT', '')
 V5_DQI_SHA = 'f05f4d5712275940c3d210d0dff3dfe93e18373d0a529f101f973cc1debdf1bd'
 # Dec 27: Atakan Aldemir's one-square decoder (14a1e38b, LB 33.98249) and Areeb Ali's phase offset on it (8c412818,
 # LB 33.98255), both rebuilt from V5 by stage_dqi_square and ranked by their board draws (LB_BOARD).
 DQI_SQUARE = os.environ.get('VQCC_DQI_SQUARE', '1') != '0'
+# Dec 30: Atakan Aldemir's Measure Early V3 dqi (6bf5eecb, two-parity cache, 315,380.24 Toffolis per shot, ~9 fewer
+# than 8c412818), rebuilt from 14a1e38b by stage_dqi_cache and shipped through DQI_PREFER. Its public draw is not
+# known yet: this decoder line fails ~0.75 shots per draw (47% clean; the same rate as 8c412818's, which drew clean).
+# The public board keeps our best score, so a failed draw costs only the slot; the private board redraws every file,
+# where 6bf5eecb is ~9 T/shot better whatever its public draw. Select it and the 8c412818 set as the two finals.
+# After its public draw: clean -> add it to LB_CONFIRMED and LB_BOARD; failed -> record it in LB_OBSERVED (it still
+# ships, a private-board choice); '0' turns it off (8c412818 ships again). For another public draw at the same cost:
+# VQCC_DQI_REROLL_BASE=6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5 with VQCC_DQI_REROLL = 1, 2, ...
+DQI_CACHE = os.environ.get('VQCC_DQI_CACHE', '1') != '0'
+CACHE_SRC_SHA = '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b'
+CACHE_DQI_SHA = '6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5'
 # Borrun's C10 loaders that beat Kirill Tymchishin's (stage_chem_c10): angle_k -> sha256.
 C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc1453a4',
                10: '7fd7ea1f9611cbcad060d519039c67587e9b72f232ef518268904f8c9dc3d5c8',
                9: '4e5a7d8cd1648eae779125d7a28fbf351f5aec8e0fe26482109d4467a1b4244b',    # youich wada's V33 plan (G131)
                13: 'ff1d1871ae3f2b200e8a6c2d08100ce31899e86adb071454ce5d457bd42274f1',   # youich wada's V33 plan
                14: '8cb3696d08b6fef4a48e70d6fad1af6f15706bed398e7490b60cf5c8c38fb4c3'}
-# Atakan Aldemir's One Square edits applied on V12 by stage_invsqrt_shared: 'v3' (530d96b0), 'v4' (080e695f), 'v5' (87e4377f).
-INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v5')
+# Atakan Aldemir's One Square edits applied on V12 by stage_invsqrt_shared: 'v3' (530d96b0), 'v4' (080e695f), 'v5' (87e4377f),
+# 'v6' (2f3501ec: V5 + his "Carry Paths and Phase Budgets" early q28 readout, -1/8), then Carry Paths V2 'v7' (694e6a31,
+# Kaliden Aiarys's second carry, -3/128), V3 'v8' (a57c3cac, three carry chains share products, -1/2), V4 'v9'
+# (2815380b, direct second carry, -1) and his "Measure Early, Fix the Phase Later" 'v10' (9b6fc658, -1/2); 'v11'
+# (54879dd2) adds Sargis Khachatryan's "Three CZs Beat Ten Gates" (530 phase blocks shortened, the same Toffolis): its
+# board draw is confirmed (34.03312, 50 teams on Dec 30, one point above 9b6fc658's 34.03311, ~120 ranks higher).
+INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v11')
 # Borrun's C22 loaders (stage_chem_c22): one CCX fewer per pass each than C10 on tables 2, 3, 4, 6, 8 and 12.
 C22_LOADERS = {2: '689bbcf3', 3: '65abed4b', 4: 'a87f838e', 6: '21f6e6fa', 8: '2c847004', 12: '034b58c5'}   # sha256 prefixes
+# Borrun's C27 loaders (stage_chem_c27): 238 -> 237 / 236 / 237 / 237 CCX per pass on tables 1, 5, 7 and 11.
+C27_LOADERS = {1: '8ecf112c', 5: '95efdf0c', 7: '01a90680', 11: '20dc9cf2'}   # sha256 prefixes
 
 # ---- FAST mode (the default): a run of ~10-20 minutes instead of hours ------------------------------------------
 # A file whose full official run is public (every shot, default salt, the same verifier SHA-256) is not re-run: its
@@ -97,13 +117,30 @@ C22_LOADERS = {2: '689bbcf3', 3: '65abed4b', 4: 'a87f838e', 6: '21f6e6fa', 8: '2
 FAST = os.environ.get('VQCC_FAST', '1') != '0'   # VQCC_FAST=0 for the full pipeline
 # FAST also gives every attached dqi file WITHOUT a published run (a newer public archive, say) one full official check
 # (~7 min each); it can replace a leaderboard-confirmed file only on its mean cost over SALT + DQI_EXTRA_SALTS.
-FAST_VERIFY_UNTRUSTED_DQI = True
+# Off by default (Dec 28): the only untrusted file it ever checked was an old 3.064e11 decoder (~4 min). A new public
+# dqi is ported with a TRUSTED entry instead; VQCC_VERIFY_UNTRUSTED_DQI=1 turns the check back on.
+FAST_VERIFY_UNTRUSTED_DQI = os.environ.get('VQCC_VERIFY_UNTRUSTED_DQI', '0') == '1'
 # A trusted report counts only if this session's verifier is byte-identical to the one that produced it.
 TRUSTED_VERIFIER_SHA = {
     'invsqrt': ('invsqrt/verify_submission_invsqrt.py', 'ddef520dec6b68d1cf0a6f328ddd36d79eb84570b9192cf3f7acaf073f06733a'),
     'dqi': ('dqi/verify_submission_dqi.py', 'f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65'),
 }
 TRUSTED = {   # sha256 -> the published full official result
+    '54879dd23bfb291e5bb74963ac31430bacc6dbb319b57ec6a978a92be398b0fe': dict(
+        task='invsqrt', score=58450.37519126617, num_qubits=36, toffoli_count=1384.570512628724,
+        verified_shots=200540928, note='Sargis Khachatryan Three CZs Beat Ten Gates on Atakan Aldemir Measure Early '
+        '9b6fc658, by stage_invsqrt_shared; OpenSalt full run Dec 30, worst tolerance 0.998744 at x=957 (verifier '
+        'ddef520d); equals his 58,450.375191; LB 34.03312 (Areeb Ali, goodpjw2008 v51, Moran Zavdi)'),
+    '9b6fc658b5d051784c07a81ae613939778c35a05647e8e09f80ca6fbe9670bb0': dict(
+        task='invsqrt', score=58450.380173510996, num_qubits=36, toffoli_count=1384.5706540661865,
+        verified_shots=200540928, note='Atakan Aldemir Measure Early, Fix the Phase Later on his Carry Paths V4 2815380b, by '
+        'stage_invsqrt_shared; worst tolerance 0.998744 at x=957 (verifier ddef520d); the receipt in kozykappa '
+        '"34.03311 | Early Measurement & Hybrid DQI" and goodpjw2008 v50; LB 34.03311'),
+    '2f3501ecf914d515b5139d9d0c55754ffa69bb3739bfe6f9d60229119a89dcf2': dict(
+        task='invsqrt', score=58523.21729834967, num_qubits=36, toffoli_count=1386.5938732765812,
+        verified_shots=200540928, note='Atakan Aldemir Carry Paths and Phase Budgets on his One Square V5 87e4377f, by '
+        'stage_invsqrt_shared; OpenSalt full run Dec 28, worst tolerance 0.998744 at x=957 (verifier ddef520d); equals '
+        'the Kaggle receipt in alexchilton v173; in Areeb Ali 34.01013'),
     '87e4377fa186616767bd83713a7bd747f8566c399d258aa5e5944ef3f568e11a': dict(
         task='invsqrt', score=58527.6780648322, num_qubits=36, toffoli_count=1386.7177766375949,
         verified_shots=200540928, note='Atakan Aldemir One Square V5 (V4 second route + kept carry) on V12 0ee2e5dc, by '
@@ -122,6 +159,11 @@ TRUSTED = {   # sha256 -> the published full official result
         value_errors=0, phase_errors=0,
         note='Atakan Aldemir one square (V2), rebuilt from V5 by stage_dqi_square; OpenSalt full run Dec 27 = his '
         'receipt; LB 33.98249 (his V2 set, our submission 60566790)'),
+    '6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5': dict(
+        task='dqi', score=304317012051.08014, num_qubits=900, toffoli_count=315380.2430078125, verified_shots=102400,
+        value_errors=0, phase_errors=0,
+        note='Atakan Aldemir Measure Early V3 (two-parity cache) on 14a1e38b, rebuilt by stage_dqi_cache; his Kaggle '
+        'run Dec 30 (default salt; also clean under his alternate salt, 315,382.45)'),
     '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3': dict(
         task='dqi', score=304325617949.46234, num_qubits=900, toffoli_count=315389.1617675781, verified_shots=102400,
         value_errors=0, phase_errors=0,
@@ -239,8 +281,15 @@ TOP_PUBLIC = dict(
 # youich wada's loader 13 + kozykappa's table; with Areeb Ali's dqi (8c412818) it projects to 33.98476.
 # Dec 28 (later): Areeb Ali's 34.00784 set = Atakan Aldemir's One Square V4 (inverse 080e695f, second route, -1/64) +
 # Borrun's C22 loaders 2/3/4/6/8/12 + youich wada's loaders 9 and 13 (3,193 CCX per pass) + kozykappa's table, with
-# Areeb Ali's dqi 8c412818. Atakan Aldemir's V5 inverse (87e4377f, kept carry, -13/64) is not in any board set yet.
-BEST_PUBLIC = dict(name='Areeb Ali: One Square V4 inverse, C22 + youich wada loaders, dqi 8c412818', lb=34.00784)
+# Areeb Ali's dqi 8c412818. Atakan Aldemir's V5 inverse (87e4377f, kept carry, -13/64): our 34.00927.
+# Dec 28 (evening): Areeb Ali's 34.01013 = Atakan Aldemir's Carry Paths inverse (2f3501ec, -1/8) on that set.
+# Dec 29-30: Atakan Aldemir's Carry Paths V2-V4 (694e6a31, a57c3cac, 2815380b) and Borrun's C27 loaders 1/5/7/11
+# (3,188 CCX per pass, 242,895,129.74), then his Measure Early inverse (9b6fc658, 58,450.38): kozykappa 34.03311 and
+# goodpjw2008 v50 34.0331, with Areeb Ali's dqi 8c412818. Dec 30 (evening): Sargis Khachatryan's Three CZs inverse
+# (54879dd2, the same cost, a new board draw) in Areeb Ali's "34.03312", goodpjw2008 v51 and Moran Zavdi's set.
+# Atakan Aldemir's Measure Early V3 dqi 6bf5eecb (315,380.24 vs 315,389.16 Toffolis per shot): 34.03347 at a clean
+# public draw (47%), 33.9815 at one failed shot (the board then keeps 34.03312). See DQI_CACHE.
+BEST_PUBLIC = dict(name='Areeb Ali: Three CZs inverse 54879dd2, C27 loaders, dqi 8c412818', lb=34.03312)
 # Vladislav Lavrentev, "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23: holds the DQI_PREFER decoder (attach its output).
 LAVRENTEV_ROOT = INPUT / 'notebooks' / 'lightningv08' / '33-94229-15-loaders-6-fewer-toffolis'
 EXTRA_CANDIDATE_ROOTS = [OPENSALT_INPUTS, *TOP_PUBLIC['roots'], LAVRENTEV_ROOT, 'auto']
@@ -259,11 +308,11 @@ STAGES = {   # minutes = budget; measured locally on 10 cores: chem ~1 min, invs
     'chem_weight_refit': dict(on=True, minutes=10),   # Stage 2b: orecord's fixed-word W/H2_I refit
     'chem_c10':          dict(on=True, minutes=3),    # Stage 2-': Borrun C10 loaders 5/10/14 + youich wada 9/13, -10 T
     'chem_c22':          dict(on=True, minutes=3),    # Stage 2-'': Borrun C22 loaders 2/3/4/6/8/12, -24 T
+    'chem_c27':          dict(on=True, minutes=3),    # Stage 2-''': Borrun C27 loaders 1/5/7/11, -10 T
     'chem_compile':      dict(on=True, minutes=5),    # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
     'chem_h2i_refit':    dict(on=True, minutes=3),    # Stage 2d: H2_I-only SLSQP refit, lambda_eff -6.4e-14 (tie-break)
     'invsqrt_parity':    dict(on=True, minutes=3),    # Stage 3a: V30 carry reuse (kozykappa V36 + Atakan V6), -0.375 T
-    'invsqrt_shared':    dict(on=True, minutes=3),    # Stage 3a'': Atakan V12 on Borrun E1073 + One Square V3-V5, -1.56 T
-    'invsqrt_v13':       dict(on=True, minutes=3),    # Stage 3a': Atakan Aldemir V13 cyclic routing, -1/32 T
+    'invsqrt_shared':    dict(on=True, minutes=3),    # Stage 3a'': Atakan V12 on E1073 + One Square + Carry Paths, -4.0 T
     'invsqrt_optimize':  dict(on=True, minutes=30),   # Stage 3: peephole/MBU, qubit merge, rotation LP + drops
     'invsqrt_carry':     dict(on=True, minutes=15),   # Stage 3b: region / T-group phase resynthesis (0 found on 19ac00a3)
     'dqi_optimize':      dict(on=True, minutes=30),   # Stage 4: width, reverse-pass MBU, GF product census
@@ -277,9 +326,15 @@ GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without C
 # the guard keeps a candidate only if the official verifier passes with a strictly lower cost). Off in FAST:
 # dqi_optimize (it edits Tony Li's generator build, which FAST skips, never the winning dqi file) and the GPU stages
 # (research reports, never a submission file).
-FAST_STAGE_MINUTES = {'chem_c10': 3, 'chem_c22': 3, 'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2,
-                      'chem_h2i_refit': 3,
-                      'invsqrt_parity': 3, 'invsqrt_shared': 3, 'invsqrt_v13': 3, 'invsqrt_optimize': 6, 'invsqrt_carry': 3}
+# chem_h2i_refit is off in FAST: its best gain was a tie-break (lambda -6.4e-14) and on Kaggle's CPUs it ran 73 min
+# of a 97-min FAST run (Dec 28 log) before it got a deadline.
+# FAST keeps only the stages that rebuild a known public edit (seconds each). The open-ended searches (chem_optimize,
+# chem_weight_refit, chem_compile, invsqrt_optimize, invsqrt_carry) found nothing on the frontier files in any run since
+# Dec 26 and cost ~8 min on Kaggle: VQCC_FAST_SEARCH=1 puts them back on their short budgets.
+FAST_STAGE_MINUTES = {'chem_c10': 3, 'chem_c22': 3, 'chem_c27': 3, 'invsqrt_parity': 3, 'invsqrt_shared': 3}
+if os.environ.get('VQCC_FAST_SEARCH', '0') == '1':
+    FAST_STAGE_MINUTES.update({'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2, 'invsqrt_optimize': 6,
+                               'invsqrt_carry': 3})
 if FAST:
     for _name, _cfg in STAGES.items():
         _cfg['on'] = _cfg['on'] and _name in FAST_STAGE_MINUTES
@@ -290,8 +345,16 @@ os.environ['VQCC_CHECKPOINTS'] = str(CHECKPOINTS)
 CHEM_REFIT_ROUNDS = 150
 # Stage 3a input: lijiancheng123's V30 inverse. stage_invsqrt_parity rebuilds Kaliden Aiarys' 6e067667 from it.
 INV_PARITY_SOURCE_SHA = '064a11bfb481ac0cfb3edc58b718b83d3b5194c1b5b1aaff5d2207570f2d6beb'
-# Stage 3a' input: that rebuild (6e067667). stage_invsqrt_v13 rebuilds Atakan Aldemir's V13 inverse d8e29bcb from it.
+# Stage 3a' input: that rebuild (6e067667). (Atakan Aldemir's V13 inverse d8e29bcb, rebuilt from it by
+# stage_invsqrt_v13, is a dead end: it cannot stack on V12, which the stage below takes 2.4 Toffolis further; the
+# stage is no longer in the notebook.)
 INV_V13_SOURCE_SHA = '6e0676676da03e4dd5aa00085e496712939177bc9697b1f2d52e1d374e8bb47b'
+# Stage 3a'' inputs: that rebuild, Atakan Aldemir's V12 0ee2e5dc, his V5 87e4377f, his Carry Paths V4 2815380b and
+# his Measure Early 9b6fc658 (stage_invsqrt_shared.INPUT_SHAS).
+INV_SHARED_INPUTS = (INV_V13_SOURCE_SHA, '0ee2e5dce982da9b91554af70d995ff2e2fddfc8cdf52f3369bbee94daaefd61',
+                     '87e4377fa186616767bd83713a7bd747f8566c399d258aa5e5944ef3f568e11a',
+                     '2815380b54e80166ebe70a2674de46e172624c58b1da6eab5eea4da8339be846',
+                     '9b6fc658b5d051784c07a81ae613939778c35a05647e8e09f80ca6fbe9670bb0')
 
 # ---- Time limit ------------------------------------------------------------------------------------------------
 KAGGLE_LIMIT_MIN = 12 * 60      # Kaggle session limit

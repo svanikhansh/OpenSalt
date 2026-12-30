@@ -41,6 +41,20 @@ def propose_chem_c22(budget_s):
 
 CHEM_WIN = guarded('chem_c22', 'dfthcsos', CHEM_WIN, propose_chem_c22, verify_chem_dir)
 
+def propose_chem_c27(budget_s):
+    """Borrun's C27 loaders 1, 5, 7 and 11 (row schedules over (h, [p = 7]) with five overlapping repair masks),
+    rebuilt from his records; same angle words: 3,193 -> 3,188 CCX per pass (12,808 -> 12,798 Toffolis)."""
+    t = Path(CHEM_WIN['target'])
+    if all((t / f'angle_k_{k}.kmb').is_file() and sha(t / f'angle_k_{k}.kmb').startswith(h) for k, h in C27_LOADERS.items()):
+        return None   # already C27
+    out = BUILD / 'chem_c27'
+    r = lib('chem_c27', src=CHEM_WIN['target'], out=str(out))
+    save_json('chem_c27.json', r)
+    print('    chem_c27:', {k: (v['ccx'], v['match']) for k, v in r['loaders'].items()})
+    return dict(target=str(out), info=f"C27 loaders 1/5/7/11, pins {r['match']}")
+
+CHEM_WIN = guarded('chem_c27', 'dfthcsos', CHEM_WIN, propose_chem_c27, verify_chem_dir)
+
 def propose_chem(budget_s):
     out = BUILD / 'chem_optimized'
     shutil.rmtree(out, ignore_errors=True)
@@ -94,7 +108,7 @@ def propose_h2i(budget_s):
     H2_I in the public tables, and the step is kept only on a strict official lambda_eff drop with every gate passing.
     On the 33.96825 set: 46.86209259951303 -> ...297, which only breaks the tie with teams shipping the same files."""
     out = BUILD / 'chem_h2i'
-    r = lib('chem_h2i_refit', dir=CHEM_WIN['target'], out=str(out))
+    r = lib('chem_h2i_refit', dir=CHEM_WIN['target'], out=str(out), seconds=max(30, budget_s - 30))
     save_json('chem_h2i_refit.json', r)
     print('    chem_h2i_refit:', {k: r.get(k) for k in ('changed', 'lambda_before', 'lambda_after', 'gain', 'reason')})
     return dict(target=str(out), info=f"lambda_eff {r['lambda_before']!r} -> {r['lambda_after']!r}") if r.get('changed') else None

@@ -58,7 +58,27 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   So are his One Square V4 second route (080e695f: the identity (a+b)(a+c+d) + (a+b+c)(a+b+d) + b = ab + cd lets the
   same route cover a further 1/16 of shots, -1/64) and V5 kept carry (87e4377f: q25 stays live until q35 is cleared
   and the fourth carry is written straight into q28 when m546 = m610, -13/64), his code cells 22 and 24, including his
-  local 8,192 x 1,024 carry replay.
+  local 8,192 x 1,024 carry replay. His "QCC: Carry Paths and Phase Budgets" (2f3501ec: q28 is measured early when
+  b108 = b610 = 0, m is kept on the emptied q33 and R is rebuilt with one CCX only when b584 needs it, -1/8) is
+  applied the same way, his code cell 5 unchanged, with his interface check (cell 1). Its V2 to V4 (Dec 29) and his
+  "QCC: Measure Early, Fix the Phase Later" (Dec 30) are applied the same way, their text edits and local checks
+  unchanged: V2 adds **Kaliden Aiarys**'s conditional second carry from "QCC: When a second carry pays off" (694e6a31,
+  -3/128); V3 merges the last three carry chains into eight products and a CCZ that runs on half the shots (a57c3cac,
+  -1/2); V4 computes the second carry directly with one product on the reachable states (2815380b, -1); Measure
+  Early computes a carry once by measuring a temporary carry early and repairing both signs later (9b6fc658, -1/2,
+  1,384.57 expected Toffolis per shot). **Kydyrbek Kozykorpesh** ("34.03311 | Early Measurement & Hybrid DQI") and
+  **goodpjw2008** (v50) showed it on the board with Areeb Ali's decoder and Borrun's C27 loaders.
+  His Measure Early V3 dqi decoder (6bf5eecb, Dec 30) is rebuilt byte-for-byte from the one-square decoder by
+  `stage_dqi_cache.py`, which carries his code cells 11 to 19 unchanged: in four measurement-enabled branches six of
+  the 87 return products feed only two output directions, so two parities are saved before the 18 readouts, the six
+  products are skipped and the phase check borrows eleven inputs as temporary targets (conditional borrowing). Each
+  window is proved on every branch outcome with a negative control, and 54 phase identities are checked, before it
+  is written (-10 Toffolis per shot, 315,380.24).
+* **Sargis Khachatryan** (avazaku): "Three CZs Beat Ten Gates": each conditional phase block of up to eight wires on
+  the Measure Early inverse is simulated on every row and replaced by its quadratic sign when every row agrees (515
+  majority signs become three CZs; 530 blocks, 29,766 instructions, the same Toffolis: 54879dd2). His code cell 4 is
+  carried unchanged in `stage_invsqrt_shared.py`. **Areeb Ali** ("34.03312"), **goodpjw2008** (v51) and **Moran
+  Zavdi** ("VQCC Carry On Reuse") showed it on the board.
 * **Areeb Ali** (areebbb): "33.98255", the conditional phase offset on the one-square decoder (8c412818: the 64
   branch costs [0,2,2,2] -> [0,1,2,1] per group of 16), applied by `stage_dqi_square.py` with his rebuild code.
   **Kydyrbek Kozykorpesh** (kozykappa)'s "Early Phase, Shared XOR" holds the full receipts we matched.
@@ -79,6 +99,10 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   unchanged. **varianceofx**, **Moran Zavdi** and **manwithacat** first combined C22 with youich wada's loaders 9 and 13
   (3,193 CCX per pass); **Areeb Ali** ("QAI | Hidden Costs of Quantum Circuits | 34.00784"), **goodpjw2008** and
   **Kydyrbek Kozykorpesh** showed that set on the board with Atakan Aldemir's V4 inverse.
+* **Borrun**: "C27 + V64 · 14 fewer Toffolis in chemistry", whose notebook names **Syed Asad Ali** as the original
+  circuit builder: chemistry loaders 1, 5, 7 and 11 (each temporary a function of the row and the flag [p = 7], the
+  exceptional column repaired by five overlapping masks; 238 -> 237 / 236 / 237 / 237 CCX, 3,188 per pass) are rebuilt
+  byte-for-byte by `stage_chem_c27.py`, which carries his row schedules and generator code unchanged.
 * **Kydyrbek Kozykorpesh** (kozykappa): "VQCC | Early Phase & Shared XOR": his refinement of the chemistry weights
   and identity coefficients on Atakan Aldemir's table (0fd9ad9c -> 31f132eb, angles unchanged), shipped by our Dec 28
   morning version; it moved the chemistry cost by 0.25 in 243 M (~1e-8 points), so its 326 KB delta left the notebook

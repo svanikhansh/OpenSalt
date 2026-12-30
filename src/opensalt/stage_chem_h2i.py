@@ -48,6 +48,7 @@ def cmd_chem_h2i_refit(a):
     t0 = time.monotonic()
     src, out = Path(a['dir']), Path(a['out'])
     maxiter = int(a.get('maxiter', 60))
+    deadline = t0 + float(a.get('seconds', 1e9))   # wall-clock budget: SLSQP stops at the next evaluation past it
     npz = src / 'submission.npz'
     with np.load(npz, allow_pickle=False) as z:
         data = {k: np.array(z[k], copy=True) for k in z.files}
@@ -94,9 +95,22 @@ def cmd_chem_h2i_refit(a):
         m = evaluate_words(load_inputs(tmp), words, edges, brot)
         return m, trial
 
+    class _Late(Exception):
+        pass
+
+    def objective(x):
+        if time.monotonic() > deadline:
+            raise _Late
+        return fast(as_W(x))[0]
+
+    timed_out = False
     for trust in TRUSTS:
-        res = minimize(lambda x: fast(as_W(x))[0], x0, method='SLSQP', constraints=cons,
-                       bounds=[(-trust, trust)] * (R * C), options=dict(maxiter=maxiter, ftol=1e-16))
+        try:
+            res = minimize(objective, x0, method='SLSQP', constraints=cons,
+                           bounds=[(-trust, trust)] * (R * C), options=dict(maxiter=maxiter, ftol=1e-16))
+        except _Late:
+            timed_out = True
+            break
         m, trial = official(as_W(res.x))
         ok = bool(passes_accuracy(m)) and m['error_1'] <= e1_max and m['E_gap'] >= gap_min
         log.append(dict(trust=trust, lambda_eff=m['lambda_eff'], error_1=m['error_1'], E_gap=m['E_gap'], ok=ok))
@@ -104,14 +118,15 @@ def cmd_chem_h2i_refit(a):
             best, x0 = (m, trial), res.x
     tmp.unlink(missing_ok=True)
     if best is None:
-        return dict(changed=False, lambda_before=start['lambda_eff'], log=log, seconds=time.monotonic() - t0)
+        return dict(changed=False, lambda_before=start['lambda_eff'], log=log, timed_out=timed_out,
+                    seconds=time.monotonic() - t0)
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(src, out)
     np.savez(out / 'submission.npz', **best[1])
     m = best[0]
     return dict(changed=True, lambda_before=start['lambda_eff'], lambda_after=m['lambda_eff'],
                 gain=start['lambda_eff'] - m['lambda_eff'], error_1=m['error_1'], error_2=m['error_2'],
-                E_gap=m['E_gap'], log=log, seconds=time.monotonic() - t0)
+                E_gap=m['E_gap'], log=log, timed_out=timed_out, seconds=time.monotonic() - t0)
 
 
 if __name__ == '__main__':

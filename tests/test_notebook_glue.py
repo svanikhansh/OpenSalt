@@ -106,14 +106,14 @@ def test_driver_cells_dry_run(tmp_path, monkeypatch):
     run_cell(g, '62_summary.py')
     summary = json.loads((g['REPORTS'] / 'summary.json').read_text())
     kept = {r['stage']: r['kept'] for r in summary['stages']}
-    assert kept == {'chem_c10': False, 'chem_c22': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_v13': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
+    assert kept == {'chem_c10': False, 'chem_c22': False, 'chem_c27': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
                     'chem_weight_refit': False, 'chem_compile': False, 'chem_h2i_refit': False, 'gpu_chem_fit': False,
                     'gpu_dqi_failsim': False}
     assert (g['WORK'] / 'submission.zip').exists()
 
 
 @pytest.mark.parametrize('mode', ['cheapest', 'prefer', 'observed', 'prefer_observed', 'reroll', 'reroll_confirmed',
-                                  'reroll_beaten', 'relayout', 'relayout_mismatch'])
+                                  'reroll_beaten', 'relayout', 'relayout_mismatch', 'cache', 'cache_mismatch', 'cache_reroll'])
 def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, monkeypatch, mode):
     """FAST: trusted invsqrt/dqi files are never re-run, the cheapest trusted dqi wins (also from an auto-found
     output beside the listed dataset), no Tony/Atlas work happens, and the chemistry is verified under both salts.
@@ -123,7 +123,9 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
     A reroll variant whose own board draw is confirmed is not forced: it competes on cost with the other confirmed
     files, so a cheaper confirmed file (Atakan Aldemir V5 against our Version 11 variant) wins.
     With V5's dqi attached, Mingkang Yan's relayout is rebuilt; confirmed files rank by their board cost (LB_BOARD), so
-    the relayout wins although its default-salt run is dearer. A rebuild that does not match his bytes is not used."""
+    the relayout wins although its default-salt run is dearer. A rebuild that does not match his bytes is not used.
+    With the one-square decoder among the files, Atakan Aldemir's two-parity cache is rebuilt from it and shipped
+    through DQI_PREFER (its public draw is unknown); a rebuild that does not match his bytes is not used."""
     monkeypatch.setenv('VQCC_WORK', str(tmp_path / 'work'))
     monkeypatch.setenv('VQCC_INPUT', str(tmp_path / 'input'))
     monkeypatch.delenv('VQCC_FAST', raising=False)
@@ -177,6 +179,14 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
         g['TRUSTED'][beam_sha] = dict(task='dqi', score=3.0460e11, num_qubits=900, note='beam')
         g['LB_CONFIRMED'] = {'dqi': {s(dqi_old): 'old', s(dqi_new): 'V5', beam_sha: 'beam'}}
         g['LB_BOARD'] = {'dqi': {s(dqi_new): (33.95328, 58597.44, 2.4399e8), beam_sha: (33.95330, 58597.44, 2.4399e8)}}
+    cached = g['BUILD'] / 'dqi' / 'v5_square_cache.kmb'
+    if mode.startswith('cache'):   # dqi_old plays the one-square decoder 14a1e38b
+        g['CACHE_SRC_SHA'] = s(dqi_old)
+        g['CACHE_DQI_SHA'] = hashlib.sha256((dqi_old.read_text() + '|cache').encode()).hexdigest()
+        g['TRUSTED'][g['CACHE_DQI_SHA']] = dict(task='dqi', score=3.0450e11, num_qubits=900, note='cache')
+    if mode == 'cache_reroll':   # a new public draw of the cached decoder: variant 2, fully checked, then shipped
+        g['TRUSTED'][g['CACHE_DQI_SHA']]['score'] = 3.04591e11
+        g['DQI_REROLL'], g['DQI_REROLL_BASE'] = 2, g['CACHE_DQI_SHA']
     if mode == 'prefer':
         g['LB_CONFIRMED'] = {'dqi': {s(dqi_new): 'new'}}
         g['DQI_PREFER'] = s(dqi_old)
@@ -201,6 +211,11 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
         if command == 'dqi_square':   # bytes that match neither published file: both are refused, nothing verified
             return dict(out=a['out'], square_out=a['square_out'], sha256='0' * 64, match=False, square_sha='1' * 64,
                         square_match=False, branch_costs_after=None)
+        if command == 'dqi_cache':
+            out = Path(a['out']); out.parent.mkdir(parents=True, exist_ok=True)
+            ok = mode in ('cache', 'cache_reroll')
+            out.write_text(Path(a['src']).read_text() + ('|cache' if ok else '|other'))
+            return dict(out=str(out), sha256=s(out), match=ok, windows=[{}] * 4, predicted_saving=10.0)
         if command == 'verify_dqi':
             return dict(status='PASS', score=3.04591e11, num_qubits=900, toffoli_count=315398.5, value_errors=0,
                         phase_errors=0, repetition_factor=1.1912604648115832)
@@ -219,7 +234,9 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
     want = {'cheapest': (3.0459e11, dqi_new), 'prefer': (3.0463e11, dqi_old), 'observed': (3.0463e11, dqi_old),
             'prefer_observed': (3.0459e11, dqi_new), 'reroll': (3.04591e11, g['BUILD'] / 'dqi' / 'reroll_3.kmb'),
             'reroll_confirmed': (3.04591e11, g['BUILD'] / 'dqi' / 'reroll_3.kmb'), 'reroll_beaten': (3.0455e11, dqi_old),
-            'relayout': (3.0460e11, relaid), 'relayout_mismatch': (3.0459e11, dqi_new)}[mode]
+            'relayout': (3.0460e11, relaid), 'relayout_mismatch': (3.0459e11, dqi_new),
+            'cache': (3.0450e11, cached), 'cache_mismatch': (3.0459e11, dqi_new),
+            'cache_reroll': (3.04591e11, g['BUILD'] / 'dqi' / 'reroll_2.kmb')}[mode]
     assert g['RESULTS']['dqi']['score'] == want[0] and g['CHOSEN']['dqi']['path'] == str(want[1])
     if mode.startswith('reroll'):   # the variant ran the full official check
         assert ('dqi_variant', None) in calls and ('verify_dqi', g['SALT']) in calls
@@ -235,10 +252,33 @@ def test_fast_mode_trusts_published_runs_and_verifies_only_chemistry(tmp_path, m
                      for k, (lb, inv_c, chem) in g['LB_BOARD']['dqi'].items()}
             assert g['RESULTS']['dqi']['expected_lb_cost'] == pytest.approx(board[beam_sha])
             assert board[beam_sha] < board[s(dqi_new)]
+    if mode == 'cache_reroll':
+        assert ('dqi_variant', None) in calls and ('verify_dqi', g['SALT']) in calls
+        assert g['DQI_PREFER'] == hashlib.sha256((dqi_old.read_text() + '|cache|reroll2').encode()).hexdigest()
+        calls[:] = [c for c in calls if c[0] not in ('dqi_variant', 'verify_dqi')]
+    if mode.startswith('cache'):   # built from the one-square file, never re-verified; only a byte match is preferred
+        assert ('dqi_cache', None) in calls and not any(c[0] == 'verify_dqi' for c in calls)
+        if mode != 'cache_reroll':
+            assert g['DQI_PREFER'] == (g['CACHE_DQI_SHA'] if mode == 'cache' else None)
+        calls[:] = [c for c in calls if c[0] != 'dqi_cache']
     if mode == 'prefer_observed':   # the projection uses the 2-failure board draw, not the 0-failure default run
         assert g['RESULTS']['dqi']['expected_lb_cost'] == pytest.approx(3.0459e11 * g['DQI_R'][2] / g['DQI_R'][0])
     assert calls == [('verify_chem', ''), ('preflight', None), ('verify_chem', g['SECOND_SALT'])]
     assert not (g['BUILD'] / 'tony').exists() and (g['WORK'] / 'submission.zip').exists()
+
+
+def test_fast_defaults_skip_the_open_searches(tmp_path, monkeypatch):
+    """Default FAST (Dec 28): only the stages that rebuild known public edits run; no untrusted dqi check, no H2_I."""
+    monkeypatch.setenv('VQCC_WORK', str(tmp_path / 'work'))
+    monkeypatch.setenv('VQCC_INPUT', str(tmp_path / 'input'))
+    for v in ('VQCC_FAST', 'VQCC_FAST_SEARCH', 'VQCC_VERIFY_UNTRUSTED_DQI'):
+        monkeypatch.delenv(v, raising=False)
+    g = {}
+    run_cell(g, '01_config.py')
+    assert set(g['FAST_STAGE_MINUTES']) == {'chem_c10', 'chem_c22', 'chem_c27', 'invsqrt_parity', 'invsqrt_shared'}
+    assert not g['FAST_VERIFY_UNTRUSTED_DQI']
+    on = {k for k, c in g['STAGES'].items() if c['on']}
+    assert on == set(g['FAST_STAGE_MINUTES']) and g['INV_SHARED_PATCH'] == 'v11' and g['DQI_RELAYOUT'] == ''
 
 
 @pytest.mark.parametrize('top_public', [False, True])
@@ -250,6 +290,8 @@ def test_fast_mode_runs_the_file_optimizers_on_short_budgets(tmp_path, monkeypat
     monkeypatch.setenv('VQCC_WORK', str(tmp_path / 'work'))
     monkeypatch.setenv('VQCC_INPUT', str(tmp_path / 'input'))
     monkeypatch.delenv('VQCC_FAST', raising=False)
+    monkeypatch.setenv('VQCC_FAST_SEARCH', '1')            # the open searches, off by default since Dec 28
+    monkeypatch.setenv('VQCC_VERIFY_UNTRUSTED_DQI', '1')   # likewise the untrusted-dqi check
     g = {}
     run_cell(g, '01_config.py')
     shutil.copyfile(ROOT / 'src' / 'opensalt' / 'vqcc_lib.py', g['PIPE'] / 'vqcc_lib.py')

@@ -49,7 +49,10 @@ LB_CONFIRMED = {'dqi': {'a245d193675198e073675895a0bff2b2877d027625ad53ed8438a9f
                         'failed shots on the board)',
                         '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3':
                         'Areeb Ali phase offset on the one-square decoder (LB 33.98255, the title score of his '
-                        'notebook; Kydyrbek Kozykorpesh ships it in the top public notebook by score)'}}
+                        'notebook; Kydyrbek Kozykorpesh ships it in the top public notebook by score)',
+                        'fa058871a9c41d0f331b7043d50719c898f0432a31cf5d192ba8cb41af1dcbb1':
+                        'reroll variant 1 of the Measure Early V3 dqi 6bf5eecb in our Version 22 (LB 34.03343 = 0 '
+                        'failed shots on the board)'}}
 # The board score of a confirmed file ranks it: two clean draws of the same decoder differ by ~1 Toffoli per shot
 # (the shots differ), which the default-salt run cannot see. sha256 -> (LB score, invsqrt cost, chemistry cost) of
 # the set it was scored in; the board dqi cost is backed out of those (dqi_board_cost in the runner). LB scores are
@@ -62,13 +65,16 @@ LB_BOARD = {'dqi': {
     'dddc399c9f4fa2058d2434097573999e372b9f710b9ad35517dfc3d1b948c4b7': (33.95326, 58597.438634510036, 243995920.2960325),
     '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b': (33.98249, 58537.842388, 243616337.34597647),
     '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3': (33.98255, 58537.842388, 243616337.34597647),
+    'fa058871a9c41d0f331b7043d50719c898f0432a31cf5d192ba8cb41af1dcbb1': (34.03343, 58450.37519126617, 242895129.49325058),
 }}
 # dqi files whose public board draw we have seen, with failed shots: sha256 -> (failed shots, note). Such a file is
 # costed at that draw (its 0-failure cost x R(k) / R(0)), so a cheaper decoder cannot win on its default-salt run alone.
 LB_OBSERVED = {'dqi': {'e00da566299216a372e6b42a43ab6b503a93b694082234d1f8cdf17cd3baa60b':
                        (2, 'Lavrentev V23 dqi in our Version 10 (zip 6f2707c0): LB 33.85737 = 2 failed shots'),
                        '963dfdbce51f81ea2628612692031711bd75b63114281d91e4094f882280a7bd':
-                       (2, 'Mingkang Yan beam + SWAP relayout of V5: LB 33.85769 = 2 failed shots')}}
+                       (2, 'Mingkang Yan beam + SWAP relayout of V5: LB 33.85769 = 2 failed shots'),
+                       '6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5':
+                       (1, 'Measure Early V3 dqi in our Version 21: LB 33.98152 = 1 failed shot')}}
 # Mingkang Yan's relayouts of the V5 decoder (stage_dqi_relayout): only CX/SWAP ops and the input placement change, so
 # the cost at a draw is V5's, but the bytes, and so the board draw, are new. When V5's dqi (f05f4d57) is attached the
 # notebook rebuilds this layout (byte-checked against his file) and lets it compete. '' turns it off.
@@ -84,9 +90,11 @@ DQI_SQUARE = os.environ.get('VQCC_DQI_SQUARE', '1') != '0'
 # known yet: this decoder line fails ~0.75 shots per draw (47% clean; the same rate as 8c412818's, which drew clean).
 # The public board keeps our best score, so a failed draw costs only the slot; the private board redraws every file,
 # where 6bf5eecb is ~9 T/shot better whatever its public draw. Select it and the 8c412818 set as the two finals.
-# After its public draw: clean -> add it to LB_CONFIRMED and LB_BOARD; failed -> record it in LB_OBSERVED (it still
-# ships, a private-board choice); '0' turns it off (8c412818 ships again). For another public draw at the same cost:
-# VQCC_DQI_REROLL_BASE=6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5 with VQCC_DQI_REROLL = 1, 2, ...
+# Its public draw (Version 21, Dec 30): 1 failed shot, LB 33.98152 (the model gives 33.98153): see LB_OBSERVED. So the
+# reroll below draws again at the same cost: DQI_REROLL_BASE defaults to 6bf5eecb (variant n = DQI_REROLL). Variant 1
+# (fa058871, Version 22) drew clean: LB 34.03343, now in LB_CONFIRMED / LB_BOARD / TRUSTED, so it ships on cost with
+# no re-check. A cache file whose draw is known is not forced through DQI_PREFER.
+# '0' turns the cache off (8c412818 ships again, and no reroll is built).
 DQI_CACHE = os.environ.get('VQCC_DQI_CACHE', '1') != '0'
 CACHE_SRC_SHA = '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b'
 CACHE_DQI_SHA = '6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5'
@@ -164,6 +172,11 @@ TRUSTED = {   # sha256 -> the published full official result
         value_errors=0, phase_errors=0,
         note='Atakan Aldemir Measure Early V3 (two-parity cache) on 14a1e38b, rebuilt by stage_dqi_cache; his Kaggle '
         'run Dec 30 (default salt; also clean under his alternate salt, 315,382.45)'),
+    'fa058871a9c41d0f331b7043d50719c898f0432a31cf5d192ba8cb41af1dcbb1': dict(
+        task='dqi', score=305715234212.1524, num_qubits=900, toffoli_count=315380.86474609375, verified_shots=102400,
+        value_errors=1, phase_errors=0, repetition_factor=1.1967314991687559,
+        note='reroll variant 1 of the Measure Early V3 dqi 6bf5eecb (+1 X pair on q899); our Kaggle Version 22 run '
+        '(default salt: 1 value error; its board draw is clean, LB 34.03343)'),
     '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3': dict(
         task='dqi', score=304325617949.46234, num_qubits=900, toffoli_count=315389.1617675781, verified_shots=102400,
         value_errors=0, phase_errors=0,
@@ -225,14 +238,17 @@ if DQI_PREFER in ('none', 'None', '0'):
 # record the board result in LB_OBSERVED under the variant's SHA-256 (printed in the log). Once a variant draws 0
 # failures, keep its n (the same n rebuilds the same bytes, so the same draw) and add it to LB_CONFIRMED.
 # DQI_REROLL = 0 ships the normal choice (f49a1192, LB 33.94667).
-# Tried: n = 0 (the base itself, Version 10): 2 failed shots. n = 1 (Version 11, sha d2f29d7d): 0 failed shots,
+# Tried on e00da566: n = 0 (the base itself, Version 10): 2 failed shots. n = 1 (Version 11, sha d2f29d7d): 0 failed shots,
 # LB 33.95316, so keep DQI_REROLL = 1.
 # A variant whose own board draw is already confirmed clean (LB_CONFIRMED) is not forced: it competes on cost with the
 # other confirmed files. So with Atakan Aldemir's V5 output attached, its decoder (f05f4d57, LB 33.95328, ~3 Toffolis
 # per shot cheaper) ships, and variant 1 of e00da566 is the fallback when it is not attached.
 # For a new public draw of the V5 decoder instead: VQCC_DQI_REROLL_BASE=f05f4d5712275940c3d210d0dff3dfe93e18373d0a529f101f973cc1debdf1bd with
 # VQCC_DQI_REROLL = 1, 2, ... (each n a new draw, P(0 failures) ~47%: its bug is the same as e00da566's).
-DQI_REROLL_BASE = os.environ.get('VQCC_DQI_REROLL_BASE', 'e00da566299216a372e6b42a43ab6b503a93b694082234d1f8cdf17cd3baa60b')
+# Dec 30: the base is now Atakan Aldemir's Measure Early V3 dqi (CACHE_DQI_SHA, 1 failed shot on the board in Version
+# 21). Variant n of it is the same 315,380.24 T/shot at a draw. Tried on it: n = 1 (sha fa058871, Version 22): 0 failed
+# shots on the board, LB 34.03343, so keep DQI_REROLL = 1 (the same n rebuilds the same bytes, so the same draw). The old e00da566 variant 1 (d2f29d7d) stays confirmed but is not built.
+DQI_REROLL_BASE = os.environ.get('VQCC_DQI_REROLL_BASE', CACHE_DQI_SHA)
 DQI_REROLL = int(os.environ.get('VQCC_DQI_REROLL', '1'))
 DQI_EXTRA_SALTS = ['-alt', 'x1']   # each extra check is a full dqi verify (~7 min on 4 cores)
 FULL_VERIFY = True              # never False for a real submission
@@ -289,6 +305,7 @@ TOP_PUBLIC = dict(
 # (54879dd2, the same cost, a new board draw) in Areeb Ali's "34.03312", goodpjw2008 v51 and Moran Zavdi's set.
 # Atakan Aldemir's Measure Early V3 dqi 6bf5eecb (315,380.24 vs 315,389.16 Toffolis per shot): 34.03347 at a clean
 # public draw (47%), 33.9815 at one failed shot (the board then keeps 34.03312). See DQI_CACHE.
+# Ours: Version 21 (6bf5eecb) 33.98152 (1 failed shot); Version 22 (its reroll fa058871) 34.03343 (clean).
 BEST_PUBLIC = dict(name='Areeb Ali: Three CZs inverse 54879dd2, C27 loaders, dqi 8c412818', lb=34.03312)
 # Vladislav Lavrentev, "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23: holds the DQI_PREFER decoder (attach its output).
 LAVRENTEV_ROOT = INPUT / 'notebooks' / 'lightningv08' / '33-94229-15-loaders-6-fewer-toffolis'

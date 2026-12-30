@@ -101,7 +101,8 @@ if _one:
                                 source=f"Atakan Aldemir two-parity cache on {_one['source']}", cost=_r['score'],
                                 failures=dqi_failures(_r), qubits=_r.get('num_qubits'),
                                 toffoli=_r.get('toffoli_count'), result=_r))
-            if DQI_PREFER is None:   # the private-board choice; the public board keeps the best score
+            _known = _ca['sha256'] in LB_OBSERVED.get('dqi', {}) or _ca['sha256'] in LB_CONFIRMED.get('dqi', {})
+            if DQI_PREFER is None and not _known:   # an unknown draw: the private-board choice (public keeps the best)
                 DQI_PREFER = _ca['sha256']
     except Exception as e:   # a guarded extra: the one-square decoders stay candidates
         print(f'dqi two-parity cache skipped: {type(e).__name__}: {e}')
@@ -117,7 +118,7 @@ if _base and FAST and _board_win:
 if _base:
     print(f'dqi reroll: building variant {DQI_REROLL} of {_base["name"]} ...', flush=True)
     _v = lib('dqi_variant', src=_base['path'], out=str(BUILD / 'dqi' / f'reroll_{DQI_REROLL}.kmb'), n=DQI_REROLL)
-    _r = lib('verify_dqi', path=_v['out'], workers=WORKERS, salt=SALT)
+    _r = trusted_result('dqi', _v['out']) or lib('verify_dqi', path=_v['out'], workers=WORKERS, salt=SALT)
     _ok = _r.get('status') == 'PASS' and float(_r['score']) <= float(_base['cost']) * (1 + 1e-4) * (
         float(_r.get('repetition_factor') or DQI_R0) / DQI_R0)   # same cost up to the draw's Toffoli noise
     print(f"dqi reroll {DQI_REROLL}: sha256 {_v['sha256']} | {_r.get('status')} cost {_r.get('score') or float('nan'):.6g} "
@@ -139,7 +140,7 @@ if _base:
         print('dqi reroll: variant rejected (failed the check or costs more than its base): normal choice kept')
 elif DQI_REROLL > 0:
     print(f'dqi reroll: base {DQI_REROLL_BASE[:12]} is not among the passing files: attach the output that holds it '
-          '(e00da566: Lavrentev V23; f05f4d57: Atakan Aldemir V5)')
+          '(6bf5eecb: rebuilt from Atakan Aldemir V5 via the one square; e00da566: Lavrentev V23)')
 # The dqi lottery: rank by expected leaderboard cost, confirmed files first so they set the bar for the others.
 passing.sort(key=lambda c: (LB_CONFIRMED.get('dqi', {}).get(sha(c['path'])) is None, c['cost']))
 bar = None

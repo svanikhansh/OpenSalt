@@ -371,7 +371,8 @@ His "QCC: Measure Early, Fix the Phase Later" V3 decoder (6bf5eecb), rebuilt fro
 
 | file | full official run (102,400 shots, 0 value / 0 phase errors) | Toffolis / shot | LB |
 |---|---|---|---|
-| 6bf5eecb | 304,317,012,051.08 (his run; his alternate salt 315,382.45, also clean) | 315,380.2430 | not drawn yet |
+| 6bf5eecb | 304,317,012,051.08 (his run; his alternate salt 315,382.45, also clean) | 315,380.2430 | 33.98152 (our Version 21: 1 failed shot) |
+| fa058871 (6bf5eecb + 1 X pair on q899) | 305,715,234,212.15 (our Version 22 run; 1 value error at the default salt) | 315,380.8647 | **34.03343 (Version 22: 0 failed shots)** |
 
 In `41_dqi_candidates.py` it is built when 14a1e38b is among the passing files (`DQI_CACHE`, on by default) and shipped
 through DQI_PREFER: a private-board choice, since its public draw is unknown. The cache does not touch the failure
@@ -379,3 +380,8 @@ modes: a hunt with the official sampler (interim: 5 failures in 962,560 shots, ~
 all value errors with ~400-430 of 840 syndrome bits wrong at weights 30-33) and a weight scan (every shot with
 k = 1..17 fails, none with k = 18..35) match the Dec 25-26 picture of this lineage, and the failing shots fail
 identically on 14a1e38b.
+
+**Board draws (Dec 30).** 6bf5eecb drew 1 failed shot (Version 21, 33.98152). Variant 1 of it (`DQI_REROLL_BASE` =
+CACHE_DQI_SHA, `DQI_REROLL` = 1, sha fa058871) drew clean (Version 22, 34.03343: board cost 3.043183e11, 315,381.53
+T/shot). fa058871 is now leaderboard-confirmed and trusted, so the notebook ranks it at its board cost, ahead of
+8c412818, without a re-check, and the failed cache file is no longer forced through DQI_PREFER.

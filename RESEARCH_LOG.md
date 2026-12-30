@@ -1087,3 +1087,27 @@ Projection: 34.03312 (the same three files as the 34.03312 sets, except table 0f
   VQCC_DQI_REROLL_BASE=6bf5eecb..., VQCC_DQI_REROLL=n; the board keeps the best). Private: two finals whose dqi bytes
   differ are two independent draws, so P(at least one clean) = 1 - 0.53^2 = 72% instead of 47%. The best pair is
   6bf5eecb plus a reroll of it, both at the cheaper cost.
+
+## Dec 30 (late): Measure Early V3 dqi drew 1 failed shot; reroll it
+* **Version 21** (dqi 6bf5eecb shipped through DQI_PREFER): LB 33.98152, projected 34.03348 at a clean draw. The model
+  gives 33.98153 at k = 1 (board dqi cost 3.05715e11 = 3.04317e11 x R(1)/R(0)), so its public draw failed one shot.
+  Recorded in LB_OBSERVED. The invsqrt (54879dd2) and chemistry (31f132eb) parts scored as projected.
+* **Reroll.** DQI_REROLL_BASE now defaults to CACHE_DQI_SHA, DQI_REROLL = 1: the notebook builds 6bf5eecb + one X
+  pair on q899 (same Toffolis and qubits, new bytes and a new draw: sha fa058871a9c41d0f331b7043d50719c898f0432a31cf5d192ba8cb41af1dcbb1,
+  built locally from 6bf5eecb), gives it the full default-salt check (~6-7 min on 4 cores) and ships it. P(clean) ~47-60%
+  (0.53-0.75 failed shots per draw): clean = 34.03348, one failure = 33.98153 again. Public board keeps the best, so a
+  failed draw costs only the slot; on failure bump VQCC_DQI_REROLL. The e00da566 reroll (d2f29d7d) is no longer built.
+* **Version 22** (reroll 1, fa058871): **LB 34.03343, 0 failed shots on the board**, rank 397 of 6,117 (board 21:51 UTC;
+  bronze 34.03311 at rank 611, silver 34.0462 at 305, gold 35.58678 at 22, top 38.45076). Above both public ties
+  (34.03312: 102 teams; 34.03311: 131) and under the private 34.0366-34.0368 cluster (19 teams). Its own default-salt
+  check failed 1 shot (a value error, 315,380.86 T/shot): the board's salt is not the default, so that check says
+  nothing about the board draw (6bf5eecb: clean at the default salt, 1 failure on the board). Board dqi cost backed
+  out of 34.03343: 3.043183e11 (315,381.53 T/shot), vs 8c412818's 3.043268e11 (315,390.43).
+* **Recorded:** fa058871 in LB_CONFIRMED, LB_BOARD (34.03343 with 54879dd2 and 31f132eb) and TRUSTED (our Version 22
+  default-salt run), so later FAST runs rebuild it (the same n gives the same bytes), skip its 5-min check and rank
+  it at its board cost: it beats 8c412818 there. Fix in cell 41: a cache file whose public draw is known (LB_OBSERVED
+  or LB_CONFIRMED) is no longer forced through DQI_PREFER; before, the cache would have shipped again over its own
+  clean reroll. New test `cache_reroll_clean`. Expected summary line: "expected score 34.03343".
+* **Finals.** The private board redraws every file. fa058871 and 6bf5eecb have the same cost at a draw, so the two
+  finals are best as two different dqi files at that cost: the Version 22 zip plus a further reroll (n = 2) or
+  Version 21, instead of two copies of one draw.

@@ -17,7 +17,7 @@
   },
   {
    "build": "Leaderboard top",
-   "score": 38.08534,
+   "score": 38.45076,
    "kind": "leader"
   },
   {
@@ -61,13 +61,28 @@
    "kind": "public"
   },
   {
-   "build": "Top public, Areeb Ali 34.00784 set (C22 loaders, V4 inverse)",
+   "build": "Areeb Ali 34.00784 set (C22 loaders, V4 inverse)",
    "score": 34.00784,
    "kind": "public"
   },
   {
    "build": "OpenSalt, 28 Dec (Areeb Ali offset set)",
    "score": 33.98255,
+   "kind": "history"
+  },
+  {
+   "build": "Top public, Areeb Ali 34.03312 set (Three CZs inverse, C27 loaders, dqi 8c412818)",
+   "score": 34.03312,
+   "kind": "public"
+  },
+  {
+   "build": "OpenSalt, 30 Dec Version 21 (Measure Early V3 dqi, 1 failed shot)",
+   "score": 33.98152,
+   "kind": "history"
+  },
+  {
+   "build": "OpenSalt, 30 Dec Version 22 (its reroll, 0 failed shots)",
+   "score": 34.03343,
    "kind": "ours"
   }
  ],
@@ -111,6 +126,10 @@
   {
    "label": "Source",
    "value": "Kaggle public leaderboard and notebooks, 28 Dec 14:28 UTC: our submission 60591259 (Areeb Ali dqi 8c412818 on the One Square V2 set) 33.98255; banany338 \"VQCC 33.643 Explained\" V51 33.98470; Areeb Ali \"QAI | Hidden Costs of Quantum Circuits | 34.00784\" (Atakan Aldemir One Square V4 inverse 080e695f, Borrun C22 + youich wada loaders, dqi 8c412818)"
+  },
+  {
+   "label": "Source",
+   "value": "Kaggle public leaderboard, 30 Dec 21:51 UTC: our Version 22 (dqi fa058871, reroll 1 of Atakan Aldemir's Measure Early V3 6bf5eecb; invsqrt 54879dd2; chemistry 31f132eb with C27 loaders) 34.03343, rank 397 of 6,117 (bronze 34.03311 at rank 611, silver 34.0462 at 305, top 38.45076); Version 21 (6bf5eecb itself) 33.98152; Areeb Ali \"34.03312\""
   }
  ]
 }

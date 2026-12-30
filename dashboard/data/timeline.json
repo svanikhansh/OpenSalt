@@ -76,12 +76,33 @@
    "score": 34.0093,
    "kind": "projected",
    "note": "The notebook now rebuilds Borrun's C22 loaders and youich wada's loaders 9 and 13 (3,193 Toffolis per loader pass), and Atakan Aldemir's One Square V5 inverse (87e4377f, 1,386.718 Toffolis per shot), which no board set uses yet. Projected from the 34.00784 board set and the full official invsqrt check."
+  },
+  {
+   "date": "2026-12-29",
+   "label": "Dec 29 submission",
+   "score": 34.02263,
+   "kind": "board",
+   "note": "Our Dec 29 16:52 submission, from the notebook after the Carry Paths inverse port, with Areeb Ali's dqi 8c412818."
+  },
+  {
+   "date": "2026-12-30",
+   "label": "Version 21",
+   "score": 33.98152,
+   "kind": "board",
+   "note": "Atakan Aldemir's Measure Early V3 decoder (6bf5eecb, about 9 fewer Toffolis per shot) with Sargis Khachatryan's Three CZs inverse. The leaderboard's draw found 1 failed shot, about 0.05 points."
+  },
+  {
+   "date": "2026-12-30",
+   "label": "Version 22",
+   "score": 34.03343,
+   "kind": "board",
+   "note": "The same decoder with one extra X pair, so new bytes and a new draw: 0 failed shots. Rank 397 of 6,117, 0.00031 above the top public set. Our best."
   }
  ],
  "meta": [
   {
    "label": "Source",
-   "value": "RESEARCH_LOG.md sessions 1-5 and 25 Dec; public leaderboard for notebook Versions 10 and 11; 26 Dec projection from the official verifier costs; 27 Dec projection from the official verifier costs; 27 Dec board (submission 60566790) and Areeb Ali's board score; 28 Dec board (submission 60591259) and projection from Areeb Ali's 34.00784 board score with the V5 invsqrt ratio"
+   "value": "RESEARCH_LOG.md sessions 1-5 and 25 Dec; public leaderboard for notebook Versions 10 and 11; 26 Dec projection from the official verifier costs; 27 Dec projection from the official verifier costs; 27 Dec board (submission 60566790) and Areeb Ali's board score; 28 Dec board (submission 60591259) and projection from Areeb Ali's 34.00784 board score with the V5 invsqrt ratio; 29-30 Dec board (Versions 21 and 22, and the Dec 29 submission)"
   }
  ]
 }

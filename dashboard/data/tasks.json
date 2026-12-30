@@ -3,28 +3,28 @@
   {
    "task": "invsqrt",
    "reference_cost": 2076774.233715282,
-   "our_cost": 58527.6780648322,
-   "public_cost": 58535.03937558169,
+   "our_cost": 58450.37519126617,
+   "public_cost": 58450.37519126617,
    "qubits": 36,
-   "toffolis": 1386.718,
+   "toffolis": 1384.571,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dqi",
    "reference_cost": 24439474177519.598,
-   "our_cost": 304325617949.46234,
-   "public_cost": 304325617949.46234,
+   "our_cost": 304318254754.1087,
+   "public_cost": 304326844461.5009,
    "qubits": 900,
-   "toffolis": 315389.16,
+   "toffolis": 315381.53,
    "unit": "Toffolis/shot"
   },
   {
    "task": "dfthcsos",
    "reference_cost": 3355599588.3155365,
-   "our_cost": 243084921.21589798,
-   "public_cost": 243084921.21589798,
+   "our_cost": 242895129.49325058,
+   "public_cost": 242895129.49325058,
    "qubits": 405,
-   "toffolis": 12808,
+   "toffolis": 12798,
    "unit": "T (Toffolis)"
   }
  ],
@@ -52,6 +52,10 @@
   {
    "label": "Source",
    "value": "28 Dec: local official runs of the notebook set (invsqrt 87e4377f Atakan Aldemir One Square V5, 200,540,928 shots; dqi 8c412818, 0 failures; chemistry C10 + C22 + youich wada loaders, 12,808 T) against the 34.00784 top public set (invsqrt 080e695f at 58,535.03938 from Atakan Aldemir's notebook; same dqi and chemistry); RESEARCH_LOG.md Dec 28"
+  },
+  {
+   "label": "Source",
+   "value": "30 Dec: our Version 22 set (invsqrt 54879dd2, full run 58,450.37519; chemistry 31f132eb with C27 loaders, 12,798 T, 242,895,129.49) against the 34.03312 top public set (the same invsqrt and chemistry, dqi 8c412818). dqi: board costs backed out of the LB scores (ours fa058871 at 34.03343, 0 failed shots; theirs 8c412818 at 33.98255)"
   }
  ]
 }

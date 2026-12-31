@@ -1111,3 +1111,82 @@ Projection: 34.03312 (the same three files as the 34.03312 sets, except table 0f
 * **Finals.** The private board redraws every file. fa058871 and 6bf5eecb have the same cost at a draw, so the two
   finals are best as two different dqi files at that cost: the Version 22 zip plus a further reroll (n = 2) or
   Version 21, instead of two copies of one draw.
+
+## Dec 31: invsqrt recompute scanner on 54879dd2 (no mechanical gain)
+New `tools/invsqrt_scan.py` (analysis only). At every executed CCX/CCZ, on 36-39k sampled x (all x <= 4096 plus a
+stride) under two HMR seeds:
+* **span:** is the product the XOR of two or more live wires (then the gate is free CNOTs / CZs)? **0 hits.**
+* **recompute:** 474 CCX compute a value a wire held earlier and lost: 443 distinct ops, 443 Toffolis/shot, nearly all
+  the mirror-image uncompute (360 gaps over 3,000 ops). Shortest gaps: op 10910 (30 ops, q19 between two carries),
+  24719 (115 ops: the carry block at 24600-24605 runs again at 24715-24722; the AND equals op 24602's on all
+  3,133,452 x), 11275 (134), 11077 (145). Host wires for the kept value, each making the edit free: zero and
+  untouched; dead data whose HMR could move to the gap start; or a value that is an XOR of other wires at both ends
+  (CNOT clear and rebuild). **0 of 443 have any host.** Every untouched wire across every gap carries data that is
+  read again and is not linearly redundant.
+* A first version mis-indexed its zero check (the simulator skips the hook on PUSH/POP_CONDITION) and offered q33
+  for op 24719: the edit failed the exact model (outputs not restored; q33 holds data on 1,568,656 of the x).
+Verdict: on this inverse, no Toffoli can be saved by liveness or linear algebra alone. Remaining invsqrt gains need
+algebraic rewrites of the carry logic (Atakan Aldemir's nested-majority sign expansion, delayed carries), or trading
+one recompute for an eviction that is cheaper (all 443 run on every shot, so a 1-for-1 eviction gains nothing).
+
+## Dec 31: chemistry smaller-shape refits, joint U + w (killed again)
+Scratch `chemfit/fit.py` (torch L-BFGS on the verifier's error_2, warm-started from the C27 table, U and w free, W fixed):
+* Full shape (9,127,45): 20.00 -> 17.31 mHa after 200 iterations (matches the Dec 25 17.4).
+* B = 119 / 111 by pruning the lightest vectors: 53.5 / 76.9 mHa. R = 8: 21.8 mHa after 3,400 iterations.
+  C = 40: 19.3 mHa after 2,750 iterations.
+* But on the verifier's own metric those fits fail elsewhere: C = 40 has error_1 = 2.03 Ha and λ_eff = 118.6
+  (E_gap 21.5, Λ 337.8); R = 8 has error_1 = 3.10 Ha and λ_eff = 133.5. The public table is 20 / 20 mHa at λ_eff 46.86.
+  Holding error_1, E_gap at its floor and Λ down as well leaves no error_2 slack, before 7-bit rounding (+~10 mHa on
+  Dec 25) and new loaders (our compiler is ~35% dearer). Verdict unchanged: no smaller shape is reachable.
+
+## Dec 31: dqi width, a block map of fa058871 (start of the narrower-decoder track)
+New `tools/dqi_width/` (analysis only): a bit-packed C simulator that reads KMB columns directly (opcode map in its
+README), with liveness, windows above a threshold, full-state snapshots and GF(2) rank. 165M ops in ~1 s for
+256 official-sampler shots; it reproduces 315,392 T/shot (256 shots), clean ancillas and restored syndromes.
+* Live count: 840 for the 110M-op Toffoli-free prelude; above 890 for only 3.93M ops (2.4%); 6,194 windows above
+  890 (3,642 of them the scan's per-position zero test: 890 + 10).
+* **Clean points.** The live count falls to exactly 840 (all 60 helpers empty) between 719 blocks. Each block is an
+  in-place bijection of the 840-qubit state using at most 60 helpers. 132 blocks peak above 890 and hold 282k of the
+  ~300k block Toffolis; the largest: 124.65-141.32M (scan with its parking, 46.7k), 141.72-148.86M (37.3k),
+  122.17-124.52M (35.2k), 148.90-152.49M (34.9k), 118.84-122.13M (30.9k). Q = 890 means re-implementing those 132
+  blocks with 50 helpers for < ~7k extra Toffolis in total.
+* **The scan's 50 parked qubits** (q120-131, q816-827, 26 scattered bits) are written at 124.94M and next read at
+  141.31M. On 2,048 shots they are exact linear copies of the state at the clean point 124.60M, i.e. a cache of the
+  pre-scan block's input (564 of the 840 data qubits change nonlinearly in that block). The scan itself is linear.
+  So the scan sits at 890 only because the reverse uses that cache to undo the pre-scan block.
+* **Windows above 890 outside the scan: 2,367, only 115 distinct (length, peak, Toffolis) signatures.** 1,496 exceed
+  by one qubit (8-17 ops, 1 Toffoli each: a fresh AND target on an 890 baseline), 1,433 of them in reverse blocks
+  152.6-158M (89 identical windows per block); 185 are scan-shaped zero tests (inside the scan block); ~120 are GF
+  multiply windows at 899-900 (5,639 ops / 96 T x 119, 802 / 40 x 96, ...). Excess histogram (peak - 890):
+  1: 1,496, 2: 93, 3-8: 136, 9: 148, 10: 494.
+* Inside block 118.84-122.13M (30.9k T): baseline 876, only 5 windows above 890 (6,225 ops, 211 T).
+* **Syed Asad Ali's D70 (paired-plain) built locally** (scratch copy of build.py that checks the extracted sources
+  against the manifest; sha fc2564c6, 890 qubits, 105.7M ops): our simulator gives 356,677.6 T/shot (receipt
+  356,677.49), clean. Its main body (60.5-100.0M, 350.6k T) has no clean point: persistent state above 840 throughout,
+  peak 890. The two circuits do not align block for block.
+
+### Dec 31: pricing the scan cache, and two free width rewrites
+* **Scan block anatomy** (124.648-141.315M): F (pre-scan, 609k ops, 2,443 T/shot executed), scan (4,023 positions,
+  44,175 T/shot), G (post-scan, 44k ops, 118 T/shot). G's first act is to measure out two 12-bit words that the scan
+  reads 370k times, paying their phase debt with 1,848 classically conditioned CZs between data and 38 of the 50
+  cached qubits (the other 12, the S68 word, are used by G's CNOTs). The debt is an inner product over ~82 data qubits,
+  not one product, so no cheap division recovers the cache. Upper bound for freeing it: replay F's tail backwards and
+  forwards after the scan, <= ~2 x 2,443 ~ 4.9k T/shot (most of it only if the whole of F must be replayed).
+* **HMR overwrites its bit** (two-HMR test: phase uncorrelated with the stored bit). Our simulator does the same.
+* **Rewrite 1, fan-out into a target (free):** `CCX a b t` (t fresh) -> `CX t->Tj`, `CZ t q`, `Z t` -> `HMR t r` ->
+  `CZ a b if r` becomes the CCX written straight into T1 with CNOT/CZ compensation before it; the HMR and the debt
+  disappear. Same Toffolis. Strict checks (unconditional, debt is exactly `CZ a b if r` with no other reader of r,
+  untouched operands, disjoint patterns): 14,572 of 17,790 clean candidates rewritten (3,217 rejected: a control
+  changes before the debt). Official verifier: PASS, 0 value / 0 phase errors, 315,380.20 T/shot (3.04317e11, as before).
+* **Rewrite 2, host a linear-form helper on a constituent (free):** a zero->zero helper lifetime that starts and ends
+  with `CX x->t` runs, with some x untouched in between, is renamed onto x (drop the two `CX x->t`). 3,111 of 86,324
+  lifetimes rehosted on top of rewrite 1. Official verifier: PASS, 0 / 0, 315,381.21 T/shot.
+* Effect: windows above 890 6,197 -> 4,809; one-over windows 1,496 -> 112; ops above 890 3.93M -> 3.54M. **Peak is
+  still 900:** the scan (890 baseline + 10 zero-test chain, 4,014 windows) and ~450 multiply windows (excess 9-10)
+  where the 900 live values are long-lived (lifetimes 1k-1M ops: kept products/copies used to uncompute cheaply).
+  Excluding lifetimes < 1k ops still leaves 538 window midpoints above 890; < 100k leaves 36.
+* **Verdict: Q = 890 is out of reach on this lineage (killed).** Budget ~7k T/shot for 10 qubits. The scan cache
+  alone prices at up to ~4.9k, and ~450 multiply windows (many repeated, but the cost is per execution) need 9-10
+  long-lived values recomputed each; at even ~40 T (one GF(2^12) product) per window that is ~18k. Smaller cuts fail
+  the same way: Q = 899 needs one value freed in every 900-window (~4,000 scan windows plus ~300 others) for ~700 T in
+  all. The two free rewrites are correct and kept in `tools/dqi_width/`, but they lower no peak and change no cost.

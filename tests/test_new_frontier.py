@@ -176,16 +176,19 @@ def test_carry_chain_to_measure_early(tmp_path):
     last two again from the V4 / Measure Early file alone (as FAST may attach them)."""
     for level, want, charge in (('v7', v12.V7_SHA, 1386.5703125), ('v8', v12.V8_SHA, 1386.0703125),
                                 ('v9', v12.V9_SHA, 1385.0703125), ('v10', v12.V10_SHA, 1384.5703125),
-                                ('v11', v12.V11_SHA, 1384.5703125)):
+                                ('v11', v12.V11_SHA, 1384.5703125), ('v12', v12.V12F_SHA, 1384.546875)):
         r = v12.cmd_invsqrt_shared({'src': str(V12_FILE), 'out': str(tmp_path / f'{level}.kmb'), 'patch': level})
         assert r['match'] and r['sha256'] == want and r['num_qubits'] == 36
         assert r['charge_after'] == (charge, 5.5, 33.0)
     r = v12.cmd_invsqrt_shared({'src': str(tmp_path / 'v9.kmb'), 'out': str(tmp_path / 'me.kmb'), 'patch': 'v10',
                                 'charge': False})
     assert r['match'] and r['sha256'] == v12.V10_SHA
-    for src in ('v9.kmb', 'v10.kmb'):   # default level: Three CZs
-        r = v12.cmd_invsqrt_shared({'src': str(tmp_path / src), 'out': str(tmp_path / 'cz.kmb'), 'charge': False})
+    for src in ('v9.kmb', 'v10.kmb'):   # Three CZs, and the default level: Measure Early V4's sign fusion
+        r = v12.cmd_invsqrt_shared({'src': str(tmp_path / src), 'out': str(tmp_path / 'cz.kmb'), 'patch': 'v11',
+                                    'charge': False})
         assert r['match'] and r['sha256'] == v12.V11_SHA and r['instructions'] == 29766
+        r = v12.cmd_invsqrt_shared({'src': str(tmp_path / src), 'out': str(tmp_path / 'f4.kmb'), 'charge': False})
+        assert r['match'] and r['sha256'] == v12.V12F_SHA and r['instructions'] == 33528
     with pytest.raises(ValueError):
         v12.cmd_invsqrt_shared({'src': str(tmp_path / 'v9.kmb'), 'out': str(tmp_path / 'x.kmb'), 'patch': 'v6'})
     with pytest.raises(ValueError):

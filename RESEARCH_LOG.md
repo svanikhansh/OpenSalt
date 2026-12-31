@@ -1211,3 +1211,28 @@ README), with liveness, windows above a threshold, full-state snapshots and GF(2
   against a break-even of -0.58% for -37 CCX per pass. A real conversion needs a joint refit of the
   factorization (which moves other bits, so loaders k..14 change), plus public-grade plans for the rebuilt
   loaders. Neither exists here.
+
+## Dec 31 (evening): new public top 34.03365 (Atakan Aldemir Measure Early V4), ported; five invsqrt levers killed
+* **What 34.03365 is.** Atakan Aldemir's "Measure Early, Fix the Phase Later" V4 (youdai0429's fork scores the same).
+  Inverse 1cfa2a72: the early CCZ at 19,300 waits for the phase window after the readout at 20,227 and one CCZ
+  pays both signs when both are due (3/128 Toffoli per shot, 58,449.502 vs 58,450.375: +0.00017). Decoder 0ace79af:
+  his V3 decoder 6bf5eecb with commuting pairs removed and equality results carried across sibling branches
+  (2,876,871 instructions fewer, the same paid gates), whose board draw is clean and ~1.4 T/shot below
+  fa058871's (implied 315,380.13 vs 315,381.53: +0.00005). Chemistry: the C27 set at 242,895,129.74 (ours: .49).
+* **Ported byte-exact:** `stage_invsqrt_shared` level 'v12' (now the default; his cells 13/15/17/18, from V9 or
+  V10 -> 1cfa2a72, 1.3 s; OpenSalt full run = his receipt, 58,449.502075390286) and `stage_dqi_v4` (his cells
+  31/34/35, numba; 6bf5eecb -> 4d7d5657 -> 0ace79af in 13 s). 0ace79af is in LB_CONFIRMED / LB_BOARD / TRUSTED, so it
+  outranks fa058871 on board cost. Expected set: 34.03365 (+1e-8 from our .49 chemistry table): a tie at 5 decimals.
+* **Levers tried for a strict gain on top (scratchpad `inv4/`), all dead:**
+  - invsqrt width: a bit-parallel live profile over all 3,133,452 x has 341 separate windows at 36 live qubits;
+    35 qubits would be a redesign.
+  - Rotation margin: the 33 rotations cost 237.7 of the 1,623.6 Toffoli equivalents and eps follows the smallest
+    tol - |err| over all x, but the angles are already at the minimax optimum (20 x tie at margin 44,650,118).
+  - T gates (5.5 per shot): the b667 patterns "T a, T b, S q4, CCX a b q4, Sdg q4" look like a T on a xor b, but
+    q4 is an x bit (not 0); with physical parities only (q4 before or after the CCX), 2 T is the minimum.
+  - Pairwise fusion of the 63 pure-phase fixup blocks (ANF per block, affine carry of B1's wires to B2 fitted on
+    lanes, cubic rank of g1 + g2, guards and contexts checked): 0 pairs; the carry wires change non-linearly between
+    blocks. (The scan cannot see his V4 site: its late window is not a pure phase block.)
+  - Paid gates whose product is 0 or affine on every executed lane: 0 of 1,541.
+* Marginal values at today's costs: 1 invsqrt Toffoli = +0.007, 1 T = +0.0018, 1 chemistry CCX per pass = +0.0018,
+  1 dqi T/shot = +0.000036; a visible +0.00001 needs ~1/700 invsqrt Toffoli per shot without touching the dqi draw.

@@ -52,7 +52,10 @@ LB_CONFIRMED = {'dqi': {'a245d193675198e073675895a0bff2b2877d027625ad53ed8438a9f
                         'notebook; Kydyrbek Kozykorpesh ships it in the top public notebook by score)',
                         'fa058871a9c41d0f331b7043d50719c898f0432a31cf5d192ba8cb41af1dcbb1':
                         'reroll variant 1 of the Measure Early V3 dqi 6bf5eecb in our Version 22 (LB 34.03343 = 0 '
-                        'failed shots on the board)'}}
+                        'failed shots on the board)',
+                        '0ace79afe56467951eb891743bb7fe2946393da5f4d7aefb32f8e48a600d83fe':
+                        'Atakan Aldemir Measure Early V4 dqi (LB 34.03365 for his V4 and for youdai0429\'s fork of it, '
+                        '31 Dec = 0 failed shots on the board)'}}
 # The board score of a confirmed file ranks it: two clean draws of the same decoder differ by ~1 Toffoli per shot
 # (the shots differ), which the default-salt run cannot see. sha256 -> (LB score, invsqrt cost, chemistry cost) of
 # the set it was scored in; the board dqi cost is backed out of those (dqi_board_cost in the runner). LB scores are
@@ -66,6 +69,8 @@ LB_BOARD = {'dqi': {
     '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b': (33.98249, 58537.842388, 243616337.34597647),
     '8c4128187f6f67f99f3fa631c19597c179ace9817f24e65afced15d5511d8df3': (33.98255, 58537.842388, 243616337.34597647),
     'fa058871a9c41d0f331b7043d50719c898f0432a31cf5d192ba8cb41af1dcbb1': (34.03343, 58450.37519126617, 242895129.49325058),
+    # his V4 set: invsqrt 1cfa2a72 and chemistry from its own reports (invsqrt-full.json, dfthcsos-full.json)
+    '0ace79afe56467951eb891743bb7fe2946393da5f4d7aefb32f8e48a600d83fe': (34.03365, 58449.502075390286, 242895129.74086997),
 }}
 # dqi files whose public board draw we have seen, with failed shots: sha256 -> (failed shots, note). Such a file is
 # costed at that draw (its 0-failure cost x R(k) / R(0)), so a cheaper decoder cannot win on its default-salt run alone.
@@ -98,6 +103,11 @@ DQI_SQUARE = os.environ.get('VQCC_DQI_SQUARE', '1') != '0'
 DQI_CACHE = os.environ.get('VQCC_DQI_CACHE', '1') != '0'
 CACHE_SRC_SHA = '14a1e38bfd50f7a4811ba277e61e4e604234504aa2fbf2d8ebe1d3aa17d02b3b'
 CACHE_DQI_SHA = '6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea5'
+# Dec 31: Atakan Aldemir's Measure Early V4 dqi passes (stage_dqi_v4: commuting pairs removed, equality results
+# carried across sibling branches) turn 6bf5eecb into 0ace79af in ~15 s: the same paid gates and qubits, so the same
+# cost at a draw, but new bytes whose public draw is known clean (LB 34.03365), ~1.4 Toffolis per shot below
+# fa058871's on the board. '0' turns it off (fa058871 ships again).
+DQI_V4 = os.environ.get('VQCC_DQI_V4', '1') != '0'
 # Borrun's C10 loaders that beat Kirill Tymchishin's (stage_chem_c10): angle_k -> sha256.
 C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc1453a4',
                10: '7fd7ea1f9611cbcad060d519039c67587e9b72f232ef518268904f8c9dc3d5c8',
@@ -110,7 +120,9 @@ C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc145
 # (2815380b, direct second carry, -1) and his "Measure Early, Fix the Phase Later" 'v10' (9b6fc658, -1/2); 'v11'
 # (54879dd2) adds Sargis Khachatryan's "Three CZs Beat Ten Gates" (530 phase blocks shortened, the same Toffolis): its
 # board draw is confirmed (34.03312, 50 teams on Dec 30, one point above 9b6fc658's 34.03311, ~120 ranks higher).
-INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v11')
+# 'v12' (1cfa2a72, Dec 31): his Measure Early V4 on v10, two delayed sign corrections share one CCZ (-3/128 Toffoli per
+# shot, without Three CZs, as he ships it; LB 34.03365).
+INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v12')
 # Borrun's C22 loaders (stage_chem_c22): one CCX fewer per pass each than C10 on tables 2, 3, 4, 6, 8 and 12.
 C22_LOADERS = {2: '689bbcf3', 3: '65abed4b', 4: 'a87f838e', 6: '21f6e6fa', 8: '2c847004', 12: '034b58c5'}   # sha256 prefixes
 # Borrun's C27 loaders (stage_chem_c27): 238 -> 237 / 236 / 237 / 237 CCX per pass on tables 1, 5, 7 and 11.
@@ -134,6 +146,16 @@ TRUSTED_VERIFIER_SHA = {
     'dqi': ('dqi/verify_submission_dqi.py', 'f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65'),
 }
 TRUSTED = {   # sha256 -> the published full official result
+    '1cfa2a721d0c22676dfacfcb7e72eb68e003c2a398308d2e90f82ad2a2f49e3f': dict(
+        task='invsqrt', score=58449.502075390286, num_qubits=36, toffoli_count=1384.5462565177718,
+        verified_shots=200540928, note='Atakan Aldemir Measure Early V4 (two delayed signs share one CCZ, -3/128) on '
+        'his Measure Early 9b6fc658, by stage_invsqrt_shared; OpenSalt full run Dec 31 = his Kaggle receipt '
+        '(invsqrt-full.json), worst tolerance 0.998744 at x=957 (verifier ddef520d); LB 34.03365 (his V4, youdai0429)'),
+    '0ace79afe56467951eb891743bb7fe2946393da5f4d7aefb32f8e48a600d83fe': dict(
+        task='dqi', score=304318943118.0305, num_qubits=900, toffoli_count=315382.24427734374, verified_shots=102400,
+        value_errors=0, phase_errors=0,
+        note='Atakan Aldemir Measure Early V4 passes on 6bf5eecb, rebuilt by stage_dqi_v4; his Kaggle run Dec 31 '
+        '(dqi-full.json, default salt; also clean under his alternate salt); LB 34.03365'),
     '54879dd23bfb291e5bb74963ac31430bacc6dbb319b57ec6a978a92be398b0fe': dict(
         task='invsqrt', score=58450.37519126617, num_qubits=36, toffoli_count=1384.570512628724,
         verified_shots=200540928, note='Sargis Khachatryan Three CZs Beat Ten Gates on Atakan Aldemir Measure Early '

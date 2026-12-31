@@ -74,6 +74,14 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   products are skipped and the phase check borrows eleven inputs as temporary targets (conditional borrowing). Each
   window is proved on every branch outcome with a negative control, and 54 phase identities are checked, before it
   is written (-10 Toffolis per shot, 315,380.24).
+  His Measure Early V4 (Dec 31) is applied the same way. On the inverse, the early CCZ at 19,300 is delayed to the
+  phase window after the readout at 20,227, and when both readouts ask for their sign one CCZ supplies the two
+  (a GF(2) fit of the residual signs over ten live wires and two products; every input replayed under four outcome
+  layouts, with a negative control: 1cfa2a72, -3/128 Toffoli per shot); his code cells 13, 15, 17 and 18 are carried
+  unchanged in `stage_invsqrt_shared.py` (level 'v12'). On the decoder, `stage_dqi_v4.py` carries his code cells 31,
+  34 and 35 unchanged: commuting gate pairs are removed and an equality result is carried across adjacent sibling
+  branches (2,876,871 instructions fewer, the same paid gates: 0ace79af, LB 34.03365). **youdai0429** independently
+  rechecked the set in a fork.
 * **Sargis Khachatryan** (avazaku): "Three CZs Beat Ten Gates": each conditional phase block of up to eight wires on
   the Measure Early inverse is simulated on every row and replaced by its quadratic sign when every row agrees (515
   majority signs become three CZs; 530 blocks, 29,766 instructions, the same Toffolis: 54879dd2). His code cell 4 is

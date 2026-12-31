@@ -106,6 +106,24 @@ if _one:
                 DQI_PREFER = _ca['sha256']
     except Exception as e:   # a guarded extra: the one-square decoders stay candidates
         print(f'dqi two-parity cache skipped: {type(e).__name__}: {e}')
+# Atakan Aldemir's Measure Early V4 dqi passes on 6bf5eecb (0ace79af, ~15 s): see DQI_V4.
+_c3 = next((c for c in passing if DQI_V4 and sha(c['path']) == CACHE_DQI_SHA), None)
+if _c3:
+    try:
+        _d4 = lib('dqi_v4', src=_c3['path'], out=str(BUILD / 'dqi' / 'measure_early_v4.kmb'))
+        print(f"dqi Measure Early V4 passes: {_d4['sha256'][:8]} ({'matches' if _d4['match'] else 'DOES NOT match'} "
+              f"Atakan Aldemir V4), {_d4['compression']['removed'] + _d4['rolling']['removed']:,} instructions fewer, "
+              f"{_d4['rolling']['paid_static']:,} static paid gates", flush=True)
+        _r = trusted_result('dqi', _d4['out']) if _d4['match'] else None
+        if _d4['match'] and not _r:
+            _r = lib('verify_dqi', path=_d4['out'], workers=WORKERS, salt=SALT)
+        if _r and _r.get('status') == 'PASS':
+            passing.append(dict(name='measure_early_v4', path=_d4['out'], status='PASS',
+                                source=f"Atakan Aldemir Measure Early V4 passes on {_c3['source']}", cost=_r['score'],
+                                failures=dqi_failures(_r), qubits=_r.get('num_qubits'),
+                                toffoli=_r.get('toffoli_count'), result=_r))
+    except Exception as e:   # a guarded extra: 6bf5eecb and its reroll stay candidates
+        print(f'dqi Measure Early V4 passes skipped: {type(e).__name__}: {e}')
 # dqi reroll (see DQI_REROLL in the config): variant n of the base, fully checked here, then preferred.
 _base = next((c for c in passing if DQI_REROLL > 0 and sha(c['path']) == DQI_REROLL_BASE
               and (DQI_PREFER != CACHE_DQI_SHA or DQI_REROLL_BASE == CACHE_DQI_SHA)), None)

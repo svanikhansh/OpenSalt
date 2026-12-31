@@ -585,6 +585,7 @@ V8_SHA = 'a57c3cacf04c47b6b8c7923cb2b9724a7a46c9130d5379731a246d271bdad9ca'
 V9_SHA = '2815380b54e80166ebe70a2674de46e172624c58b1da6eab5eea4da8339be846'
 V10_SHA = '9b6fc658b5d051784c07a81ae613939778c35a05647e8e09f80ca6fbe9670bb0'
 V11_SHA = '54879dd23bfb291e5bb74963ac31430bacc6dbb319b57ec6a978a92be398b0fe'
+V12F_SHA = '1cfa2a721d0c22676dfacfcb7e72eb68e003c2a398308d2e90f82ad2a2f49e3f'   # Measure Early V4 (sign fusion)
 
 
 def second_route(v):
@@ -1042,8 +1043,259 @@ def three_czs(tape):
     return slim
 
 
-# Levels past V5, in order: Carry Paths V1 (v6), V2 (v7), V3 (v8), V4 (v9), Measure Early (v10), Three CZs (v11).
-CHAIN = ('v6', 'v7', 'v8', 'v9', 'v10', 'v11')
+# ---- Atakan Aldemir, "QCC: Measure Early, Fix the Phase Later" V4 (Dec 31 2026, Apache-2.0), section 3B ----
+# "Charge once when both signs are due": the early CCZ at 19,300 of Measure Early (sign E, flag b1498, b482 clear)
+# is delayed to the phase window after the readout at 20,227; when the new readout b535 also asks for its sign, one
+# CCZ supplies both (a GF(2) fit of the residual signs over ten live wires and two products). Expected saving 3/128
+# Toffolis per shot (1cfa2a72). Code cells 13, 15, 17 and 18 unchanged except for the notebook-only display lines.
+from functools import reduce
+from operator import xor, and_
+from itertools import combinations
+
+def parse_tape(lines):
+    for line in lines:
+        raw, _, cond = line.partition(" if ")
+        gate, *args = raw.split()
+        yield gate, tuple(int(a[1:]) for a in args if a.startswith('q')), args[-1] if args else '', cond
+
+
+def advance(tape, state, outcomes, ones, signs):
+    # Outcomes are fixed in one trace. Each Python integer holds a wire for many inputs.
+    q, b, stack = state
+    q, b, stack = q.copy(), b.copy(), stack.copy()
+    phase = paid = 0
+    for op, w, bit, test in tape:
+        live = stack[-1] and (not test or b.get(test, 0))
+        if op == 'PUSH_CONDITION':
+            stack.append(bool(live))
+        elif op == 'POP_CONDITION':
+            stack.pop()
+        elif not live:
+            continue
+        elif op == 'HMR':
+            b[bit] = outcomes.get(bit, 0)
+            if signs and b[bit]:
+                phase ^= q[w[0]]
+            q[w[0]] = 0
+        elif op == 'BIT_INVERT':
+            b[bit] = 1 ^ b.get(bit, 0)
+        elif op == 'X':
+            q[w[0]] ^= ones
+        elif op == 'CX':
+            q[w[1]] ^= q[w[0]]
+        elif op == 'CCX':
+            q[w[2]] ^= q[w[0]] & q[w[1]]
+            paid += 1
+        elif op in ('SWAP', 'CSWAP'):
+            t = q[w[-1]] ^ q[w[-2]]
+            if op == 'CSWAP':
+                t &= q[w[0]]
+                paid += 1
+            q[w[-1]] ^= t
+            q[w[-2]] ^= t
+        elif op in ('NEG', 'Z', 'CZ', 'CCZ'):
+            if signs:
+                s = ones
+                for j in w:
+                    s &= q[j]
+                phase ^= s
+                paid += (op == 'CCZ')
+        else:
+            assert not signs and op in ('Z_POW', 'REGISTER', 'APPEND_TO_REGISTER')
+    return (q, {k:v for k,v in b.items() if v}, stack), phase, paid
+
+
+def input_blocks(last_x):
+    width = 1 << 16
+    ones = (1 << width) - 1
+    low = []
+    for j in range(16):
+        band = 1 << j
+        low.append((((1 << band)-1) << band) * (ones // ((1 << (2*band))-1)))
+    for first in range(0, last_x+1, width):
+        active = (1 << min(width, last_x+1-first))-1
+        if first == 0:
+            active ^= 1   # x starts at 1
+        q = low + [ones if (first >> j) & 1 else 0 for j in range(16,22)] + [0]*14
+        yield q, active, ones
+
+
+def collect_words(lines, last_x=3_133_452):
+    # Group inputs by the ten local wires, without storing 3 million rows.
+    tape = list(parse_tape(lines[:20227]))
+    flags = dict(b399=1, b315=1, b571=1, b584=1, b546=1, b535=1)
+    words = set()
+    for q, active, ones in input_blocks(last_x):
+        (state, bits, stack), _, _ = advance(tape, (q, {}, [True]), flags, ones, False)
+        assert stack[-1] and bits['b1498'] and not bits.get('b482', 0)
+        groups = {0:active}
+        for j, wire in enumerate([15,16,17,18,19,20,21,28,34,32]):
+            signal = state[wire]
+            subgroups = {}
+            for val, mask in groups.items():
+                if mask & signal:
+                    subgroups[val | (1 << j)] = mask & signal
+                if mask & ~signal:
+                    subgroups[val] = mask & ~signal
+            groups = subgroups
+        words.update(groups)
+    return sorted(words)
+
+
+
+
+
+
+
+def triangular(columns, target):
+    # A column is an integer with one bit per distinct input word.
+    pivots = {}
+    for j, value in enumerate(columns):
+        code = 1 << j
+        while value:
+            key = value.bit_length()
+            if key not in pivots:
+                pivots[key] = value, code
+                break
+            v, c = pivots[key]
+            value ^= v
+            code ^= c
+    answer = 0
+    while target:
+        value, code = pivots[target.bit_length()]
+        target ^= value
+        answer ^= code
+    return answer
+
+
+def fit_phase(words, parities=((2350, 116), (844, 624))):
+    x = [sum(((w >> j) & 1) << i for i, w in enumerate(words)) for j in range(10)]
+    q15,q16,q17,q18,q19,q20,q21,q28,q34,q32 = x
+    A = (q15^q16^q17^q18^q20) & (q28^q16^q17^q18^q20)
+    B = (q16^q17^q18^q19) & (A^q32^q20)
+    C = (B^q16^q19^q20^q21) & (q17^q19^q20^q21)
+    early = (q17^q18^q19^q20) & (q19^q21) & q19
+    late = ((C^B^q16^q17^q18^q19) & (q18^q20) & (q32^q19^q20^q21)) ^ (C & (q19^q32))
+    x += [A,B]
+    def parity(mask):
+        return reduce(xor, (v for i,v in enumerate(x) if mask >> i & 1), 0)
+    p,r = [parity(a) & parity(b) for a,b in parities]
+    one = (1 << len(words))-1
+    terms = [pair for degree in (0,1,2) for pair in combinations(range(1,13),degree)]
+    basis = [reduce(int.__and__, (x[i-1] for i in indices), one) for indices in terms]
+    solution = triangular(basis + [p & v for v in x] + [r & v for v in x], early ^ late ^ (p & r))
+    k = (solution >> len(terms)) & 4095
+    h = solution >> (len(terms)+12)
+    # h*k is itself quadratic. Fit the free sign gates once h and k are fixed.
+    solution = triangular(basis, early ^ late ^ ((p ^ parity(h)) & (r ^ parity(k))))
+    extra = [list(t) for j,t in enumerate(terms) if solution >> j & 1]
+    Q = reduce(xor, (v for j,v in enumerate(basis) if solution >> j & 1), 0)
+    assert (((p ^ parity(h)) & (r ^ parity(k))) ^ Q) == (early ^ late)
+    return [list(parities[0]),list(parities[1]),h,k,extra]
+
+
+def pair_net(left, right):
+    # Accumulate each parity into a pivot the second accumulation does not read.
+    if not left - right:
+        p, a, b = pair_net(right, left)
+        return p, b, a
+    a = min(left - right)
+    b = min(right)
+    p = [f'CX q{i} q{a}' for i in sorted(left - {a})]
+    p += [f'CX q{i} q{b}' for i in sorted(right - {b})]
+    return p, a, b
+
+def fused_sign(original, certificate):
+    (a,b), (c,d), h,k, extra = certificate
+    wires = [15,16,17,18,19,20,21,28,34,32,25,33]
+    def subset(mask):
+        return {q for j,q in enumerate(wires) if mask >> j & 1}
+    p,i,j = pair_net(subset(a), subset(b))
+    r,u,v = pair_net(subset(c), subset(d))
+    mix = [f'CX q{s} q35' for s in sorted(subset(h))]
+    result = ['CX q32 q25']
+    result += p + [f'CCX q{i} q{j} q35'] + p[::-1]
+    result += mix + r + [f'CCZ q{u} q{v} q35'] + r[::-1]
+    result += [f'CZ q{s} q35' for s in sorted(subset(k))]
+    result += mix[::-1] + ['HMR q35 b536'] + p
+    result += [f'CZ q{i} q{j} if b536'] + p[::-1]
+    for term in extra:
+        gate = ('NEG','Z','CZ')[len(term)]
+        result.append(gate + ''.join(f' q{wires[t-1]}' for t in term))
+    result += ['CX q32 q25'] + original[20285:20307]
+    return result
+
+def fuse_early(original, certificate):
+    assert len(original) == 33419
+    assert original[19300] == 'CCZ q17 q21 q19'
+    assert original[20227] == 'HMR q33 b535'
+    assert original[20275] == 'CCZ q16 q18 q32 if b535'
+    assert original[20317] == 'HMR q35 b536'
+    assert not any(' b1507' in g for g in original[:20327])
+    tag = ['BIT_INVERT b482', 'PUSH_CONDITION if b482', 'BIT_INVERT b1507 if b1498',
+           'POP_CONDITION', 'BIT_INVERT b482']
+    # b1498 implies that the live b399 at 20167 is one. Its old b1500 and b1501 are zero.
+    old = original[20251:20327]
+    late = tag + ['PUSH_CONDITION if b1507', 'PUSH_CONDITION if b535']
+    late += fused_sign(original, certificate)
+    late += ['POP_CONDITION','BIT_INVERT b535','PUSH_CONDITION if b535']
+    late += original[19296:19305]
+    late += ['POP_CONDITION','BIT_INVERT b535','POP_CONDITION']
+    late += ['BIT_INVERT b1507','PUSH_CONDITION if b1507'] + old
+    late += ['POP_CONDITION','BIT_INVERT b1507'] + tag
+    return original[:19293] + original[19308:20251] + late + original[20327:]
+
+def replay_inverse(before, after, last_x=3_133_452):
+    cut, end = 19293, 20327
+    assert before[:cut] == after[:cut] and before[end:] == after[end+len(after)-len(before):]
+    prefix = list(parse_tape(before[:cut]))
+    left = list(parse_tape(before[cut:end]))
+    right = list(parse_tape(after[cut:end+len(after)-len(before)]))
+    negative = left.copy()
+    del negative[19300-cut]
+    changes = {}
+    exposed = 0
+    for q, active, ones in input_blocks(last_x):
+        outcomes = dict(b399=1, b315=1, b571=1, b584=1, b546=1)
+        start = advance(prefix, (q, {}, [True]), outcomes, ones, False)[0]
+        assert start[1]['b1498'] and not start[1].get('b482', 0)
+        for early, late, reset in [(1,1,0), (1,1,1), (1,0,0), (0,1,1)]:
+            if not early:
+                outcomes['b482'] = 1
+                start = advance(prefix, (q, {}, [True]), outcomes, ones, False)[0]
+                assert start[1]['b482'] == 1
+            outcomes.update(b535=late, b536=reset)
+            old_state, old_sign, old_cost = advance(left, start, outcomes, ones, True)
+            new_state, new_sign, new_cost = advance(right, start, outcomes, ones, True)
+            assert old_state == new_state and not ((old_sign ^ new_sign) & active)
+            assert old_cost - new_cost == early * late
+            changes[early,late,reset] = old_cost - new_cost
+            if (early,late,reset) == (1,1,0):
+                removed = advance(negative, start, outcomes, ones, True)[1]
+                exposed += ((old_sign ^ removed) & active).bit_count()
+    return changes, exposed
+
+
+# ---- end of Atakan Aldemir's code ----
+
+
+def fuse_v4(rows):
+    """Atakan Aldemir's V4 sign fusion on the Measure Early rows (33,419 lines), with his checks: 219 local words on
+    the path, the published masks, every input and four outcome layouts replayed, and the negative control."""
+    words = collect_words(rows)
+    assert len(words) == 219
+    certificate = fit_phase(words)
+    assert certificate[2:4] == [2174, 772] and len(certificate[-1]) == 25
+    fused = fuse_early(rows, certificate)
+    gains, negative_control = replay_inverse(rows, fused)
+    assert negative_control == 458753
+    assert gains == {(1, 1, 0): 1, (1, 1, 1): 1, (1, 0, 0): 0, (0, 1, 1): 0}
+    return fused
+
+
+# Levels past V5, in order: Carry Paths V1 (v6), V2 (v7), V3 (v8), V4 (v9), Measure Early (v10), Three CZs (v11);
+# 'v12' is Measure Early V4 (the sign fusion on v10, without Three CZs, as Atakan Aldemir ships it).
+CHAIN = ('v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12')
 
 
 def carry_chain(km, v5_data, level, out):
@@ -1061,16 +1313,20 @@ def carry_chain(km, v5_data, level, out):
         s, nq, n = _write(km, rows, out)
         if s != want:
             return s, nq, n
-    if level in ('v10', 'v11'):
+    if level in ('v10', 'v11', 'v12'):
         return measure_early_file(km, Path(out).read_bytes(), out, level)
     return s, nq, n
 
 
 def measure_early_file(km, v9_data, out, level='v10'):
-    """Measure Early on Carry Paths V4 (its KMB bytes); with level 'v11' then Three CZs on the result read back."""
-    s, nq, n = _write(km, measure_early(_lines(km, v9_data)), out)
+    """Measure Early on Carry Paths V4 (its KMB bytes); with level 'v11' then Three CZs on the result read back, with
+    'v12' Atakan Aldemir's V4 sign fusion on the Measure Early rows in memory (as his notebook does)."""
+    rows = measure_early(_lines(km, v9_data))
+    s, nq, n = _write(km, rows, out)
     if level == 'v11' and s == V10_SHA:
         s, nq, n = three_czs_file(km, Path(out).read_bytes(), out)
+    elif level == 'v12' and s == V10_SHA:
+        s, nq, n = _write(km, fuse_v4(rows), out)
     return s, nq, n
 
 
@@ -1090,12 +1346,14 @@ def build(src, out, patch=True):
     sha_in = hashlib.sha256(data).hexdigest()
     level = 'v3' if patch is True else patch
     if sha_in == V10_SHA:
-        if level != 'v11':
-            raise ValueError(f'a Measure Early input only takes the v11 edit, not {patch!r}')
+        if level not in ('v11', 'v12'):
+            raise ValueError(f'a Measure Early input only takes the v11 / v12 edits, not {patch!r}')
+        if level == 'v12':
+            return (*_write(km, fuse_v4(_lines(km, data)), out), V12_SHA)
         return (*three_czs_file(km, data, out), V12_SHA)
     if sha_in == V9_SHA:
-        if level not in ('v10', 'v11'):
-            raise ValueError(f'a Carry Paths V4 input only takes the v10 / v11 edits, not {patch!r}')
+        if level not in ('v10', 'v11', 'v12'):
+            raise ValueError(f'a Carry Paths V4 input only takes the v10 / v11 / v12 edits, not {patch!r}')
         return (*measure_early_file(km, data, out, level), V12_SHA)
     if sha_in == V5_SHA:
         if level not in CHAIN:
@@ -1127,7 +1385,7 @@ def build(src, out, patch=True):
 
 
 PATCH_SHA = {'v3': PATCHED_SHA, 'v4': V4_SHA, 'v5': V5_SHA, 'v6': V6_SHA, 'v7': V7_SHA, 'v8': V8_SHA, 'v9': V9_SHA,
-             'v10': V10_SHA, 'v11': V11_SHA}
+             'v10': V10_SHA, 'v11': V11_SHA, 'v12': V12F_SHA}
 # Inputs the stage accepts: the carry-reuse inverse it rebuilds V12 from, V12 itself, V5 (for the CHAIN edits),
 # Carry Paths V4 (for Measure Early on) and Measure Early (for Three CZs alone).
 INPUT_SHAS = (SOURCE_SHA, V12_SHA, V5_SHA, V9_SHA, V10_SHA)
@@ -1138,7 +1396,7 @@ def cmd_invsqrt_shared(a):
     sha_in = _sha(src)
     if sha_in not in INPUT_SHAS:
         raise ValueError(f'invsqrt_shared needs the carry-reuse inverse {SOURCE_SHA[:8]} (or V12 / V5 / V9 / V10), got {sha_in[:8]}')
-    patch = a.get('patch', 'v11')
+    patch = a.get('patch', 'v12')
     patch = 'v3' if patch is True else patch
     s, nq, n, s12 = build(src, out, patch)
     want = PATCH_SHA[patch] if patch else V12_SHA

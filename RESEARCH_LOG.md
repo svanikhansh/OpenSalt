@@ -1190,3 +1190,24 @@ README), with liveness, windows above a threshold, full-state snapshots and GF(2
   long-lived values recomputed each; at even ~40 T (one GF(2^12) product) per window that is ~18k. Smaller cuts fail
   the same way: Q = 899 needs one value freed in every 900-window (~4,000 scan windows plus ~300 others) for ~700 T in
   all. The two free rewrites are correct and kept in `tools/dqi_width/`, but they lower no peak and change no cost.
+
+### Dec 31: where the chemistry loader Toffolis go (light vs heavy tables)
+* **The five invariant parities are address monomials.** In every batch, bit5 XOR bit6 of slot w is a0a1, a0a2,
+  a1a2, a0a3, a1a3 (w = 0..4), so loaders 1-14 load 30 bits and read those products free from the word register.
+  Loader 0 starts from zero and has to make them: bit6 = bit5 XOR monomial, one Toffoli each. That is its +5
+  over tables 1/5/7/11, not a missing search. The products can't be read in loader 0 (the parity wire differs
+  by the monomial between the two passes). Holding them in ancillas would need 3 more temporaries, and C27-type
+  bodies already peak at 82 of the 128-qubit cap. Ceiling: about -1 CCX (C27 body 237 vs 238). The Dec 30
+  "close the 5" lead is closed.
+* **Light (197-202) vs heavy (236-243) tables: the gap is the LSB.** On the 16h + l grid, every output bit has
+  grid rank 16 modulo h-functions, except bit 0 of each slot in the ten light tables: there delta LSB =
+  f(h) XOR g(l) (separable, no products). Five free bits at ~7.5 CCX each = the ~37 gap. Heavy tables 0, 1, 5,
+  7 and 11 have full-rank LSB deltas; don't-cares are scattered (0-96 per angle) and play no part. So which
+  tables are light is decided by the fit.
+* **Converting a heavy table by bit flips is killed.** `tools/chem_lsb_convert.py`: XOR the LSB of the chain
+  words in batches k..14 by e = delta_k LSB + best weighted separable fit. This keeps every other delta (and
+  loaders k+1..14) byte-identical. For k = 11 (20 angles, 445 of 1,219 addresses per chain): error_1 0.020 ->
+  1.16 Ha, error_2 -> 0.27 Ha. KKT first-order price after an ideal (w, H2_I) refit is +22.6% lambda_eff,
+  against a break-even of -0.58% for -37 CCX per pass. A real conversion needs a joint refit of the
+  factorization (which moves other bits, so loaders k..14 change), plus public-grade plans for the rebuilt
+  loaders. Neither exists here.

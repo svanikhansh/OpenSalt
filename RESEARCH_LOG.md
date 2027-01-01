@@ -1374,3 +1374,21 @@ Board 17:51 UTC: 6,231 teams; top 38.59177; gold (rank 22) 35.73888, silver (311
   CCX that only uncomputes before a readout, so closing its gap to the 233 tables needs a new row plan (open).
   Other Jan 1 notebooks: avazaku "CZ Rectangles" and kozykappa's lookup simplify cut instructions only (no cost);
   goodpjw2008, Borrun, moranzavdi, alexchilton, dosssi4nzk, mzishran, sabreenelkamash are re-packagings.
+
+## Jan 1 (late): DQI v3 step 1 stopped at the evidence gate
+* Fetched Syed's public source bundle with `tools/fetch_data.sh`. The M0 receipt at
+  `data/ext/syed/dqi_generator/dqi_generator/vendor/d70-source/antigravity_dqi_d69_own_20261119/stage/pro2/submitted_runtime/research/common/dqi_source/src/controller_work/after_c5/integration/runs/engineering64/build/build.json`
+  records 340,823 expected mean T, peak Q model 889, and aggregate static component costs: extractor/rolling/gauge/
+  padded seed 152,591; synthesis 65,076; projective finish 7,979; partial scan 627 (−4,780 from full scan).
+* The receipt does not include per-window SSA traces or per-window inverse costs. Its detailed `stages` rows include
+  allocated Q and elapsed time, not operation counts or simultaneous-live-set traces. Therefore the requested exact
+  `{17,14,11}` window table cannot be inferred from this receipt without inventing measurements.
+* At Q=889, V10 breaks even near 323.2k T; M0 is 17.8k T above that and its recorded projection is 320.81B
+  (1.0545× V10). At the unproven Q=865, the same T would cost 303.72B (0.9983× V10, only 0.17% better);
+  Q=860 would break even near 345.4k T. No full-schedule liveness measurement supports either width. Step 1 therefore
+  stops before KMX emission. No new candidate, notebook flag, or verifier run
+  was added; V10 remains the default. Reopen only after source instrumentation supplies exact forward/inverse map
+  costs for every forced zero-pivot, degree-change and boundary case plus a simultaneous live-set schedule.
+* Local setup stopped at pinned `kickmix==1.0.0` resolution (no matching package for the available Python 3.9
+  interpreter). Public source data fetch completed. Competition data is not present and is separately accessed.
+* See `docs/track_dqi_v3.md` for the gate and aggregate evidence table.

@@ -1374,3 +1374,43 @@ Board 17:51 UTC: 6,231 teams; top 38.59177; gold (rank 22) 35.73888, silver (311
   CCX that only uncomputes before a readout, so closing its gap to the 233 tables needs a new row plan (open).
   Other Jan 1 notebooks: avazaku "CZ Rectangles" and kozykappa's lookup simplify cut instructions only (no cost);
   goodpjw2008, Borrun, moranzavdi, alexchilton, dosssi4nzk, mzishran, sabreenelkamash are re-packagings.
+
+## Jan 1 (late): DQI v3 step 1 stopped at the evidence gate
+* Fetched Syed's public source bundle with `tools/fetch_data.sh`. The M0 receipt at
+  `data/ext/syed/dqi_generator/dqi_generator/vendor/d70-source/antigravity_dqi_d69_own_20261119/stage/pro2/submitted_runtime/research/common/dqi_source/src/controller_work/after_c5/integration/runs/engineering64/build/build.json`
+  records 340,823 expected mean T, peak Q model 889, and aggregate static component costs: extractor/rolling/gauge/
+  padded seed 152,591; synthesis 65,076; projective finish 7,979; partial scan 627 (−4,780 from full scan).
+* The receipt does not include per-window SSA traces or per-window inverse costs. Its detailed `stages` rows include
+  allocated Q and elapsed time, not operation counts or simultaneous-live-set traces. Therefore the requested exact
+  `{17,14,11}` window table cannot be inferred from this receipt without inventing measurements.
+* At Q=889, V10 breaks even near 323.2k T; M0 is 17.8k T above that and its recorded projection is 320.81B
+  (1.0545× V10). At the unproven Q=865, the same T would cost 303.72B (0.9983× V10, only 0.17% better);
+  Q=860 would break even near 345.4k T. No full-schedule liveness measurement supports either width. Step 1 therefore
+  stops before KMX emission. No new candidate, notebook flag, or verifier run
+  was added; V10 remains the default. Reopen only after source instrumentation supplies exact forward/inverse map
+  costs for every forced zero-pivot, degree-change and boundary case plus a simultaneous live-set schedule.
+* Local setup stopped at pinned `kickmix==1.0.0` resolution (no matching package for the available Python 3.9
+  interpreter). Public source data fetch completed. Competition data is not present and is separately accessed.
+* See `docs/track_dqi_v3.md` for the gate and aggregate evidence table.
+
+## Jan 1 (late): local DQI rebuild environment restored; per-window gate still lacks evidence
+* Installed CPython 3.12.15 with `uv`, recreated `.venv`, and ran `tools/setup_local.sh .venv`; the pinned `kickmix==1.0.0` wheel now installs. The earlier Python 3.9 resolver failure is resolved.
+* Re-downloaded Syed Asad Ali's public portfolio bundle (174 MiB) into ignored `data/ext/syed`. The M0 `build.json` is present and confirms `status=BUILT_CANDIDATE_REQUIRES_EXTERNAL_VERIFICATION`, `Q=889`, 342,128 static T, and `measured_mean_T=null`. It still has no per-window SSA trace, inverse counts, or simultaneous live-set trace. Its stage records are allocation/time rows, not operation measurements.
+* Therefore no `{17,14,11}` window row can be reported as measured, no supported weighted projection beats V10, and the project gate still prohibits KMX emission. No candidate was added to the notebook; V10 remains the default. Exact table status: all three windows have forward T, inverse T, and peak live Q **not measured**. The aggregate receipt is not used to invent or apportion those values.
+* `python3 tools/build_notebook.py --check`: passed (35 cells, 990,642 bytes). `pytest tests/test_track_dqi.py -q`: 9 passed. Broad available suite excluding `test_notebook_glue.py`, `test_stage_dqi.py`, and `test_chem_h2i.py`: 86 passed, 33 skipped.
+* Full `pytest tests -q`: 96 passed, 34 skipped, 17 failed, 4 errors. The four DQI-stage errors cannot import the missing competition reference package `dqi`; competition data is not attached. `test_chem_h2i.py` fails because `dfthcsos` is absent. The 17 notebook glue failures share `NameError: name 'need' is not defined` in `31_invsqrt_candidates.py` because those tests execute stage cells without the input cell that defines `need`; this is an existing test harness/setup defect, not a DQI measurement. No official verifier or second-salt run was possible without competition data.
+
+## Jan 1 (late): D70 n=17 polynomial-core SSA measurement
+* Added `src/opensalt/track_dqi_d70.py`, a reversible SSA map for the polynomial key-equation core of the D70 `n=17` window. Source: Syed Asad Ali's Apache-2.0 `transpose14_window.py` (`for j in range(3)`) and `monic_forney.py`; field is Kickmix `GF(2^12), modulus=0x1053`; syndrome words follow S1..S70 low-coefficient-first. Each of the three Euclid transitions retains its quotient, giving the exact inverse `(A,B) = (Q*B+R,B)` in reverse order.
+* The gate macro list uses D70's `compact_inverse_twelve` (65 T, 22 helper qubits) once per nonzero polynomial pivot and `multiplication_tensor` multiply-accumulate (42 T per scalar product). With seed `0xD7017`, 100,000 uniform 70-word syndrome samples matched an independent Kickmix-field polynomial-division reference and inverted to the exact input pair. Forced all-zero, sparse/degree-drop and high-leading-coordinate cases also pass.
+* **Measured polynomial-core values** on that sample: forward mean 4,477.96302 T (min 3,597, max 5,025); inverse equals forward because the emitted arithmetic is reversible; peak live set mean 526.0102 qubits (range 526–538), including A/B field words, retained quotient SSA words, inverse helper and multiply output. All 100,000 samples executed the three window transitions.
+* **Scope:** these are real measurements of the polynomial division core only. The source window also transforms two RHS arrays, runs local Bezout/frame maps and manages zero-pivot measurement/phase cleanup; those are not included in this first SSA listing. Therefore 526 is not the complete D70 n=17 window peak, and 4,477.963 T is not a complete window cost or comparable full-decoder cost. The output is not yet a candidate for the notebook.
+* **Clearly labeled extrapolation (not measured):** linear scaling by window degree, `(17+14+11)/17`, gives about 11,060 T forward plus 11,060 T inverse for the three polynomial cores; peak would be at least the measured n=17 core's 538-qubit maximum. The actual n=14/n=11 cores and the omitted RHS/local/cleanup work have not been measured.
+* `pytest tests/test_track_dqi_d70.py -q`: 3 passed, including the 100k sample check in 14.42 s. Build and full-suite checks remain as above.
+
+## Jan 1 (late): complete source n=17 window census (baseline lineage)
+* Built Syed's executable complete recursive n=17 emitter from `work/round2/milestone152/source/raw_lower_window.py` with Kickmix `CircuitBuilder`, two 17-word RHS arrays, and 70 resident 12-bit words (840 held syndrome/data qubits). The circuit returned to 840 resident qubits and `context.beta`, `context.flags`, and `context.quotients` were all empty after inverse/forward closure.
+* Native assembled-circuit census: **inverse 54,091 T; forward 55,195 T; roundtrip 109,286 T; peak Q 865**. The Q includes the 840 resident words, with peak physical circuit width from the builder. This completes the recursive polynomial window including RHS transforms, nested Bezout/frame maps and measurement/phase cleanup for this baseline source version.
+* The result is not the later M0 Design 60 emitter: M0 uses `after_c5/converter_width/gauge_park_window.py` plus `design60_general_gap_converter_upgrade.py`. These source variants cannot be mixed. The direct source baseline n=17 roundtrip is 18,599 T (20.5%) above V10's 90,687-T *forward key-equation stage*, but that comparison is not like-for-like because this n=17 count includes both directions, RHS work and recursive frame work. It is 31.94% of M0's 342,128 static-T aggregate, also not an incremental contribution because window calls are recursive/nested.
+* Tried attributing native T counts to core/RHS/Bezout/cleanup by proxying builder primitive calls. The proxy counted 165,996 calls for the assembled inverse, while Kickmix's final circuit stats report 54,091 T. `CircuitBuilder.finish_circuit()` rewrites/cancels across those source boundaries, so that proxy cannot provide an exact post-assembly component split. **Full n=17 component breakdown is therefore not reported**; no proxy values are used as measurements. The prior 4,477.963-T polynomial-only macro estimate is a separate core model, not a post-optimization slice of this complete circuit.
+* The already-passing 100k reference test covers the polynomial SSA core only. The complete Kickmix emitter was checked for successful inverse/forward closure and zero leaked context state, but not simulated on 100k classical inputs. Windows n=14/n=11 and width co-design remain open.

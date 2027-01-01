@@ -381,7 +381,7 @@ def cmd_preflight(a):
 
 
 COMMANDS = {k[4:]: v for k, v in globals().items() if k.startswith('cmd_')}
-STAGE_MODULES = ('stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_v13', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_relayout', 'stage_dqi_square', 'stage_dqi_cache', 'stage_dqi_v4', 'stage_chem', 'stage_chem_c10', 'stage_chem_c22', 'stage_chem_c27', 'stage_chem_h2i')   # OpenSalt optimizer stages, written next to this file
+STAGE_MODULES = ('stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_v13', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_relayout', 'stage_dqi_square', 'stage_dqi_cache', 'stage_dqi_v4', 'stage_measure_early_v10', 'stage_chem', 'stage_chem_c10', 'stage_chem_c22', 'stage_chem_c27', 'stage_chem_h2i')   # OpenSalt optimizer stages, written next to this file
 
 
 def find_command(name):

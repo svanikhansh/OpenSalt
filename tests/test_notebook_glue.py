@@ -97,16 +97,14 @@ def test_driver_cells_dry_run(tmp_path, monkeypatch):
     run_cell(g, '53_chem_final.py')
     assert g['RESULTS']['dfthcsos']['score'] == 244.1e6
 
-    g['STAGES'] = dict(g['STAGES'], gpu_dqi_failsim=dict(on=False, minutes=5))   # keep the dry run fast
-    g['GPU_STAGES_ON_CPU'] = True      # exercise the stage on machines without CUDA
-    run_cell(g, '54_gpu_search.py')     # the stub chemistry file has no words: the stage must fail softly
-    assert 'error' in g['GPU_REPORT']['gpu_chem_fit']
+    run_cell(g, '54_gpu_search.py')     # off since Jan 1 (gpu modules left out of the notebook): a no-op
+    assert 'gpu_chem_fit' not in g['GPU_REPORT']
 
     run_cell(g, '61_package.py')
     run_cell(g, '62_summary.py')
     summary = json.loads((g['REPORTS'] / 'summary.json').read_text())
     kept = {r['stage']: r['kept'] for r in summary['stages']}
-    assert kept == {'chem_c10': False, 'chem_c22': False, 'chem_c27': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
+    assert kept == {'chem_c10': False, 'chem_c22': False, 'chem_v10': False, 'invsqrt_parity': False, 'invsqrt_shared': False, 'invsqrt_optimize': True, 'invsqrt_carry': False, 'dqi_optimize': False, 'chem_optimize': True,
                     'chem_weight_refit': False, 'chem_compile': False, 'chem_h2i_refit': False, 'gpu_chem_fit': False,
                     'gpu_dqi_failsim': False}
     assert (g['WORK'] / 'submission.zip').exists()
@@ -310,10 +308,10 @@ def test_fast_defaults_skip_the_open_searches(tmp_path, monkeypatch):
         monkeypatch.delenv(v, raising=False)
     g = {}
     run_cell(g, '01_config.py')
-    assert set(g['FAST_STAGE_MINUTES']) == {'chem_c10', 'chem_c22', 'chem_c27', 'invsqrt_parity', 'invsqrt_shared'}
+    assert set(g['FAST_STAGE_MINUTES']) == {'chem_c10', 'chem_c22', 'chem_v10', 'invsqrt_parity', 'invsqrt_shared'}
     assert not g['FAST_VERIFY_UNTRUSTED_DQI']
     on = {k for k, c in g['STAGES'].items() if c['on']}
-    assert on == set(g['FAST_STAGE_MINUTES']) and g['INV_SHARED_PATCH'] == 'v12' and g['DQI_RELAYOUT'] == ''
+    assert on == set(g['FAST_STAGE_MINUTES']) and g['INV_SHARED_PATCH'] == 'v13' and g['DQI_RELAYOUT'] == ''
     # Dec 30: the Measure Early V3 dqi drew 1 failed shot (Version 21), so the default run builds a new draw of it
     assert g['DQI_CACHE'] and g['DQI_PREFER'] is None
     assert g['DQI_REROLL_BASE'] == g['CACHE_DQI_SHA'] and g['DQI_REROLL'] == 1
@@ -381,8 +379,9 @@ def test_fast_mode_runs_the_file_optimizers_on_short_budgets(tmp_path, monkeypat
                  '41_dqi_candidates.py', '42_dqi_optimize.py', '51_chem_candidates.py', '52_chem_refit.py',
                  '53_chem_final.py', '54_gpu_search.py', '61_package.py', '62_summary.py'):
         run_cell(g, cell)
-    for c in ('chem_optimize', 'chem_refine', 'invsqrt_optimize', 'invsqrt_carry'):
+    for c in ('chem_optimize', 'chem_refine', 'invsqrt_optimize'):
         assert c in calls
+    assert 'invsqrt_carry' not in calls and 'chem_compile' not in calls   # left out of the notebook (Jan 1)
     log = {r['stage']: r for r in g['STAGE_LOG']}
     for name in g['FAST_STAGE_MINUTES']:
         assert log[name]['note'] != 'off in CONFIG' and not log[name]['kept'], log[name]

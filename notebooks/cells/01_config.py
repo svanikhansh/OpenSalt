@@ -108,6 +108,14 @@ CACHE_DQI_SHA = '6bf5eecb491d29e0a861a9cf8788a453a083e89dee8dcc5522af141db72d2ea
 # cost at a draw, but new bytes whose public draw is known clean (LB 34.03365), ~1.4 Toffolis per shot below
 # fa058871's on the board. '0' turns it off (fa058871 ships again).
 DQI_V4 = os.environ.get('VQCC_DQI_V4', '1') != '0'
+# Jan 1: Atakan Aldemir's Measure Early V10 (stage_measure_early_v10) turns 0ace79af into e6f6c45a in ~3 s: his V5-V7
+# timing edits (staged readouts, conditional adder routing, final sign corrections), V10's early signs in 49 windows
+# and 19 twelve-bit sites, and a classical vote over 3 released syndrome coordinates that zeroes more measurement
+# masks (each skips an 11-Toffoli check). 900 qubits; 315,294.99 Toffolis per shot at the default salt (0ace79af:
+# 315,382.24). Its public draw is not known yet, so it ships through DQI_PREFER (the private-board choice; the
+# public board keeps our best score). '0' turns it off (0ace79af ships again).
+DQI_V10 = os.environ.get('VQCC_DQI_V10', '1') != '0'
+V4_DQI_SHA = '0ace79afe56467951eb891743bb7fe2946393da5f4d7aefb32f8e48a600d83fe'
 # Borrun's C10 loaders that beat Kirill Tymchishin's (stage_chem_c10): angle_k -> sha256.
 C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc1453a4',
                10: '7fd7ea1f9611cbcad060d519039c67587e9b72f232ef518268904f8c9dc3d5c8',
@@ -122,11 +130,16 @@ C10_LOADERS = {5: 'a96c09be8f1becb178b0695661e9a544e99423580ec22a56d1992648cc145
 # board draw is confirmed (34.03312, 50 teams on Dec 30, one point above 9b6fc658's 34.03311, ~120 ranks higher).
 # 'v12' (1cfa2a72, Dec 31): his Measure Early V4 on v10, two delayed sign corrections share one CCZ (-3/128 Toffoli per
 # shot, without Three CZs, as he ships it; LB 34.03365).
-INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v12')
+# 'v13' (c821176a, Jan 1): his Measure Early V10 inverse, 62 byte edits of V5-V7 on Carry Paths V4 (v9): conditional
+# adder routing, four delayed CZs, conditional corrections of the final three signs; 1,384.5352 Toffolis per shot
+# (v12: 1,384.5463); in the 34.06298 public sets (Borrun C31, omralinovtllama, kozykappa).
+INV_SHARED_PATCH = os.environ.get('VQCC_INV_SHARED_PATCH', 'v13')
 # Borrun's C22 loaders (stage_chem_c22): one CCX fewer per pass each than C10 on tables 2, 3, 4, 6, 8 and 12.
 C22_LOADERS = {2: '689bbcf3', 3: '65abed4b', 4: 'a87f838e', 6: '21f6e6fa', 8: '2c847004', 12: '034b58c5'}   # sha256 prefixes
-# Borrun's C27 loaders (stage_chem_c27): 238 -> 237 / 236 / 237 / 237 CCX per pass on tables 1, 5, 7 and 11.
-C27_LOADERS = {1: '8ecf112c', 5: '95efdf0c', 7: '01a90680', 11: '20dc9cf2'}   # sha256 prefixes
+# Tables 1, 5, 7 and 11 (stage_measure_early_v10, replacing Borrun's C27 loaders, 237 / 236 / 237 / 237): Atakan
+# Aldemir's Measure Early V10 compilation of Borrun's C31 row plans, five exact intersections for the exception
+# selector and a word-assisted Z / CZ erasure of the last sign: 233 CCX per pass each (chemistry 12,798 -> 12,768).
+V10_LOADERS = {1: '2d8fbd5e', 5: '480a6027', 7: '70f511cb', 11: '00da31ba'}   # sha256 prefixes
 
 # ---- FAST mode (the default): a run of ~10-20 minutes instead of hours ------------------------------------------
 # A file whose full official run is public (every shot, default salt, the same verifier SHA-256) is not re-run: its
@@ -146,6 +159,17 @@ TRUSTED_VERIFIER_SHA = {
     'dqi': ('dqi/verify_submission_dqi.py', 'f14274bc0943fb9769ddb01131be6063191a15009fe1caf1d4bdd9fd25194e65'),
 }
 TRUSTED = {   # sha256 -> the published full official result
+    'c821176aab85ad06070ca202c02bc91e0e0747f5c20cdcd89730e6c2b361481e': dict(
+        task='invsqrt', score=58449.105803418315, num_qubits=36, toffoli_count=1384.5352575709633,
+        verified_shots=200540928, note='Atakan Aldemir Measure Early V10 inverse (his V7 file: 62 byte edits of V5-V7 on '
+        'Carry Paths V4 2815380b), by stage_invsqrt_shared level v13; OpenSalt full run Jan 1 = his V7 receipt, worst '
+        'tolerance 0.998744 at x=957 (verifier ddef520d); in the 34.06298 public sets (kozykappa, omralinovtllama)'),
+    'e6f6c45afdd1f652aa1ff70019b1b092eacaa54d7b1642b85bf307d6c75cdee1': dict(
+        task='dqi', score=304234774173.1713, num_qubits=900, toffoli_count=315295.0154296875, verified_shots=102400,
+        value_errors=0, phase_errors=0,
+        note='Atakan Aldemir Measure Early V10 on his V4 decoder 0ace79af (timing edits + mode vote), by '
+        'stage_measure_early_v10; OpenSalt full run Jan 1, default salt, = his V10 receipt (304,234,774,173.17); '
+        'public draw not known yet'),
     '1cfa2a721d0c22676dfacfcb7e72eb68e003c2a398308d2e90f82ad2a2f49e3f': dict(
         task='invsqrt', score=58449.502075390286, num_qubits=36, toffoli_count=1384.5462565177718,
         verified_shots=200540928, note='Atakan Aldemir Measure Early V4 (two delayed signs share one CCZ, -3/128) on '
@@ -328,7 +352,8 @@ TOP_PUBLIC = dict(
 # Atakan Aldemir's Measure Early V3 dqi 6bf5eecb (315,380.24 vs 315,389.16 Toffolis per shot): 34.03347 at a clean
 # public draw (47%), 33.9815 at one failed shot (the board then keeps 34.03312). See DQI_CACHE.
 # Ours: Version 21 (6bf5eecb) 33.98152 (1 failed shot); Version 22 (its reroll fa058871) 34.03343 (clean).
-BEST_PUBLIC = dict(name='Areeb Ali: Three CZs inverse 54879dd2, C27 loaders, dqi 8c412818', lb=34.03312)
+BEST_PUBLIC = dict(name='kozykappa / omralinovtllama: Atakan Aldemir V7 inverse c821176a and dqi 85ce563c, '
+                   'C31 + V9/V10 quadratic-phase loaders', lb=34.06298)
 # Vladislav Lavrentev, "33.94229 | 15 Loaders · 6 Fewer Toffolis" V23: holds the DQI_PREFER decoder (attach its output).
 LAVRENTEV_ROOT = INPUT / 'notebooks' / 'lightningv08' / '33-94229-15-loaders-6-fewer-toffolis'
 EXTRA_CANDIDATE_ROOTS = [OPENSALT_INPUTS, *TOP_PUBLIC['roots'], LAVRENTEV_ROOT, 'auto']
@@ -342,23 +367,26 @@ CHEM_PARALLEL = WORKERS         # chemistry verifier runs in parallel (one core 
 # Every stage below is guarded: its candidate is kept only if the official verifier passes and the cost strictly
 # drops; otherwise the current winner stays. A stage is skipped when its budget would eat the reserve for the final
 # full-shot verification.
+# Off since Jan 1 (their modules are left out of the notebook to keep it under Kaggle's 1 MB; they stay in
+# src/opensalt with their tests): chem_compile, invsqrt_carry, dqi_optimize and the two GPU stages. None of them
+# produced a winner since Dec 26, and FAST already had them off.
 STAGES = {   # minutes = budget; measured locally on 10 cores: chem ~1 min, invsqrt ~1-2 min, dqi ~2.5 min (x2-3 on Kaggle)
     'chem_optimize':     dict(on=True, minutes=15),   # Stage 2a: cheaper same-word loaders, peephole, brot/J probes
     'chem_weight_refit': dict(on=True, minutes=10),   # Stage 2b: orecord's fixed-word W/H2_I refit
     'chem_c10':          dict(on=True, minutes=3),    # Stage 2-': Borrun C10 loaders 5/10/14 + youich wada 9/13, -10 T
     'chem_c22':          dict(on=True, minutes=3),    # Stage 2-'': Borrun C22 loaders 2/3/4/6/8/12, -24 T
-    'chem_c27':          dict(on=True, minutes=3),    # Stage 2-''': Borrun C27 loaders 1/5/7/11, -10 T
-    'chem_compile':      dict(on=True, minutes=5),    # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
+    'chem_v10':          dict(on=True, minutes=3),    # Stage 2-''': Atakan V10 / Borrun C31 loaders 1/5/7/11, -30 T
+    'chem_compile':      dict(on=False, minutes=5),   # Stage 2c: OpenSalt chem_compiler, cheapest exact loader per slot
     'chem_h2i_refit':    dict(on=True, minutes=3),    # Stage 2d: H2_I-only SLSQP refit, lambda_eff -6.4e-14 (tie-break)
     'invsqrt_parity':    dict(on=True, minutes=3),    # Stage 3a: V30 carry reuse (kozykappa V36 + Atakan V6), -0.375 T
     'invsqrt_shared':    dict(on=True, minutes=3),    # Stage 3a'': Atakan V12 on E1073 + One Square + Carry Paths, -4.0 T
     'invsqrt_optimize':  dict(on=True, minutes=30),   # Stage 3: peephole/MBU, qubit merge, rotation LP + drops
-    'invsqrt_carry':     dict(on=True, minutes=15),   # Stage 3b: region / T-group phase resynthesis (0 found on 19ac00a3)
-    'dqi_optimize':      dict(on=True, minutes=30),   # Stage 4: width, reverse-pass MBU, GF product census
+    'invsqrt_carry':     dict(on=False, minutes=15),   # Stage 3b: region / T-group phase resynthesis (0 found on 19ac00a3)
+    'dqi_optimize':      dict(on=False, minutes=30),   # Stage 4: width, reverse-pass MBU, GF product census
     # Optional GPU search (torch; uses every visible GPU, CPU fallback). Research only: reports and checkpoints,
     # never a submission file. Set VQCC_NO_GPU=1 to force the CPU path.
-    'gpu_chem_fit':      dict(on=True, minutes=20),   # integer coordinate descent on the chemistry two-body words
-    'gpu_dqi_failsim':   dict(on=True, minutes=5),    # batched Berlekamp-Massey failure statistics, 102,400 shots
+    'gpu_chem_fit':      dict(on=False, minutes=20),   # integer coordinate descent on the chemistry two-body words
+    'gpu_dqi_failsim':   dict(on=False, minutes=5),   # batched Berlekamp-Massey failure statistics, 102,400 shots
 }
 GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without CUDA they only burn the time budget
 # FAST keeps every optimizer that works on the submitted files, on short budgets (each stage stops at its budget and
@@ -370,10 +398,10 @@ GPU_STAGES_ON_CPU = False       # the GPU stages are research reports; without C
 # FAST keeps only the stages that rebuild a known public edit (seconds each). The open-ended searches (chem_optimize,
 # chem_weight_refit, chem_compile, invsqrt_optimize, invsqrt_carry) found nothing on the frontier files in any run since
 # Dec 26 and cost ~8 min on Kaggle: VQCC_FAST_SEARCH=1 puts them back on their short budgets.
-FAST_STAGE_MINUTES = {'chem_c10': 3, 'chem_c22': 3, 'chem_c27': 3, 'invsqrt_parity': 3, 'invsqrt_shared': 3}
+FAST_STAGE_MINUTES = {'chem_c10': 3, 'chem_c22': 3, 'chem_v10': 3, 'invsqrt_parity': 3, 'invsqrt_shared': 3}
 if os.environ.get('VQCC_FAST_SEARCH', '0') == '1':
-    FAST_STAGE_MINUTES.update({'chem_optimize': 4, 'chem_weight_refit': 3, 'chem_compile': 2, 'invsqrt_optimize': 6,
-                               'invsqrt_carry': 3})
+    FAST_STAGE_MINUTES.update({'chem_optimize': 4, 'chem_weight_refit': 3, 'invsqrt_optimize': 6})
+    # (chem_compile and invsqrt_carry, in it until Jan 1, are no longer in the notebook)
 if FAST:
     for _name, _cfg in STAGES.items():
         _cfg['on'] = _cfg['on'] and _name in FAST_STAGE_MINUTES

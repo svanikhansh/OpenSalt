@@ -187,8 +187,15 @@ def test_carry_chain_to_measure_early(tmp_path):
         r = v12.cmd_invsqrt_shared({'src': str(tmp_path / src), 'out': str(tmp_path / 'cz.kmb'), 'patch': 'v11',
                                     'charge': False})
         assert r['match'] and r['sha256'] == v12.V11_SHA and r['instructions'] == 29766
-        r = v12.cmd_invsqrt_shared({'src': str(tmp_path / src), 'out': str(tmp_path / 'f4.kmb'), 'charge': False})
+        r = v12.cmd_invsqrt_shared({'src': str(tmp_path / src), 'out': str(tmp_path / 'f4.kmb'), 'patch': 'v12',
+                                    'charge': False})
         assert r['match'] and r['sha256'] == v12.V12F_SHA and r['instructions'] == 33528
+    # the default level: Measure Early V10's 62 byte edits on Carry Paths V4 (c821176a)
+    r = v12.cmd_invsqrt_shared({'src': str(tmp_path / 'v9.kmb'), 'out': str(tmp_path / 'v13.kmb')})
+    assert r['match'] and r['sha256'] == v12.PATCH_SHA['v13'] and r['charge_after'] == (1384.53515625, 5.5, 33.0)
+    r = v12.cmd_invsqrt_shared({'src': str(V12_FILE), 'out': str(tmp_path / 'v13b.kmb'), 'patch': 'v13',
+                                'charge': False})
+    assert r['match'] and r['sha256'] == v12.PATCH_SHA['v13']
     with pytest.raises(ValueError):
         v12.cmd_invsqrt_shared({'src': str(tmp_path / 'v9.kmb'), 'out': str(tmp_path / 'x.kmb'), 'patch': 'v6'})
     with pytest.raises(ValueError):

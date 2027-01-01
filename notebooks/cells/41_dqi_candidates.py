@@ -124,6 +124,27 @@ if _c3:
                                 toffoli=_r.get('toffoli_count'), result=_r))
     except Exception as e:   # a guarded extra: 6bf5eecb and its reroll stay candidates
         print(f'dqi Measure Early V4 passes skipped: {type(e).__name__}: {e}')
+# Atakan Aldemir's Measure Early V10 on his V4 decoder (e6f6c45a, ~3 s): see DQI_V10.
+_c4 = next((c for c in passing if DQI_V10 and sha(c['path']) == V4_DQI_SHA), None)
+if _c4:
+    try:
+        _d10 = lib('dqi_v10', src=_c4['path'], out=str(BUILD / 'dqi' / 'measure_early_v10.kmb'))
+        print(f"dqi Measure Early V10: {_d10['sha256'][:8]} ({'matches' if _d10['match'] else 'DOES NOT match'} "
+              f"Atakan Aldemir V10), {_d10['timing_edits']:,} timing edits + mode vote, "
+              f"{_d10['paid_static']:,} static paid gates", flush=True)
+        _r = trusted_result('dqi', _d10['out']) if _d10['match'] else None
+        if _d10['match'] and not _r:
+            _r = lib('verify_dqi', path=_d10['out'], workers=WORKERS, salt=SALT)
+        if _r and _r.get('status') == 'PASS':
+            passing.append(dict(name='measure_early_v10', path=_d10['out'], status='PASS',
+                                source=f"Atakan Aldemir Measure Early V10 on {_c4['source']}", cost=_r['score'],
+                                failures=dqi_failures(_r), qubits=_r.get('num_qubits'),
+                                toffoli=_r.get('toffoli_count'), result=_r))
+            _known = _d10['sha256'] in LB_OBSERVED.get('dqi', {}) or _d10['sha256'] in LB_CONFIRMED.get('dqi', {})
+            if DQI_PREFER is None and not _known:   # an unknown draw: the private-board choice (public keeps the best)
+                DQI_PREFER = _d10['sha256']
+    except Exception as e:   # a guarded extra: 0ace79af and the earlier decoders stay candidates
+        print(f'dqi Measure Early V10 skipped: {type(e).__name__}: {e}')
 # dqi reroll (see DQI_REROLL in the config): variant n of the base, fully checked here, then preferred.
 _base = next((c for c in passing if DQI_REROLL > 0 and sha(c['path']) == DQI_REROLL_BASE
               and (DQI_PREFER != CACHE_DQI_SHA or DQI_REROLL_BASE == CACHE_DQI_SHA)), None)

@@ -82,6 +82,18 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
   34 and 35 unchanged: commuting gate pairs are removed and an equality result is carried across adjacent sibling
   branches (2,876,871 instructions fewer, the same paid gates: 0ace79af, LB 34.03365). **youdai0429** independently
   rechecked the set in a fork.
+  His Measure Early **V10** (Jan 1 2027, developed with Codex; Syed Asad Ali the original circuit builder) is carried by
+  `stage_measure_early_v10.py`: his code cells 4, 7, 17 and 19 unchanged and his compressed data tables, each checked
+  by SHA-256. On the decoder, his V5-V7 timing edits (conditional adder routing, staged readouts, the final three signs
+  corrected conditionally), V10's early signs in 49 windows and 19 twelve-bit sites, and a classical vote over three
+  released syndrome coordinates that turns more measurement masks into zero, each skipping an 11-Toffoli check:
+  0ace79af -> e6f6c45a, 315,295.02 Toffolis per shot (his V4 / his own rebuild from Carry Paths V4 agree column by
+  column). On the inverse, his 62 byte edits of V5-V7 on Carry Paths V4: c821176a, 1,384.5353. In chemistry, loaders
+  1, 5, 7 and 11 compiled from **Borrun**'s C31 row plans ("C31 + Public Solutions" V5) with five exact intersections
+  in place of the exception selector and its children, and the last sign erased with Z / CZ gates over the live angle
+  word bits (the pair products span all 2,438 endpoint states): 233 CCX per pass each. **Omralinov Tamerlan**
+  (omralinovtllama, "Can the angle words pay for their own phase correction?") found the same erasure independently;
+  **Kydyrbek Kozykorpesh** ("Chemistry Guard Plus") and he published the 34.06298 sets built on it.
 * **Sargis Khachatryan** (avazaku): "Three CZs Beat Ten Gates": each conditional phase block of up to eight wires on
   the Measure Early inverse is simulated on every row and replaced by its quadratic sign when every row agrees (515
   majority signs become three CZs; 530 blocks, 29,766 instructions, the same Toffolis: 54879dd2). His code cell 4 is
@@ -110,7 +122,9 @@ Third-party work is used under its original licence (Apache-2.0) and credited he
 * **Borrun**: "C27 + V64 · 14 fewer Toffolis in chemistry", whose notebook names **Syed Asad Ali** as the original
   circuit builder: chemistry loaders 1, 5, 7 and 11 (each temporary a function of the row and the flag [p = 7], the
   exceptional column repaired by five overlapping masks; 238 -> 237 / 236 / 237 / 237 CCX, 3,188 per pass) are rebuilt
-  byte-for-byte by `stage_chem_c27.py`, which carries his row schedules and generator code unchanged.
+  byte-for-byte by `stage_chem_c27.py` (in the repository; since Jan 1 the notebook builds these four tables with
+  Atakan Aldemir's V10 compilation of Borrun's C31 row plans, above), which carries his row schedules and generator
+  code unchanged.
 * **Kydyrbek Kozykorpesh** (kozykappa): "VQCC | Early Phase & Shared XOR": his refinement of the chemistry weights
   and identity coefficients on Atakan Aldemir's table (0fd9ad9c -> 31f132eb, angles unchanged), shipped by our Dec 28
   morning version; it moved the chemistry cost by 0.25 in 243 M (~1e-8 points), so its 326 KB delta left the notebook

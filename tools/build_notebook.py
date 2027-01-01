@@ -15,9 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 CELLS = ROOT / 'notebooks' / 'cells'
 SRC = ROOT / 'src' / 'opensalt'
 OUT = ROOT / 'notebooks' / 'opensalt_vqcc_pipeline.ipynb'
-MODULES = ['orecord_invsqrt', 'vqcc_lib', 'stage_invsqrt', 'stage_invsqrt_carry', 'stage_invsqrt_parity', 'stage_invsqrt_shared', 'stage_dqi', 'stage_dqi_square', 'stage_dqi_cache', 'stage_dqi_v4', 'stage_chem', 'stage_chem_c10', 'stage_chem_c22', 'stage_chem_c27', 'stage_chem_h2i', 'gpu', 'gpu_kernels']
-PACKAGES = ['chem_compiler', 'chem_codesign']   # embedded file by file under {PIPE}/<package>/ when present
+# Left out of the notebook to stay under 1 MB (they stay in src/opensalt with their tests; their stages are off in the
+# config): stage_invsqrt_carry, stage_dqi, stage_chem_c27 (superseded by stage_measure_early_v10), gpu, gpu_kernels and the
+# chem_compiler / chem_codesign packages.
+MODULES = ['orecord_invsqrt', 'vqcc_lib', 'stage_invsqrt', 'stage_invsqrt_parity', 'stage_invsqrt_shared', 'stage_dqi_square', 'stage_dqi_cache', 'stage_dqi_v4', 'stage_measure_early_v10', 'stage_chem', 'stage_chem_c10', 'stage_chem_c22', 'stage_chem_h2i']
+PACKAGES = []   # embedded file by file under {PIPE}/<package>/ when present (chem_compiler, chem_codesign: repo only)
 INSERT_AFTER = '03_'
+# Cells kept in notebooks/cells (and tested) but left out of the notebook: the GPU search (54_*) only logs 'off in
+# CONFIG' since its modules left the notebook on Jan 1.
+EXCLUDE_CELLS = {'54_gpu_search.py'}
 MAX_BYTES = 1_000_000   # Kaggle refuses a notebook of 1 MB or more: keep large data in datasets, not in the cells
 
 
@@ -37,7 +43,7 @@ def cell(kind, text):
 def main(check=False):
     cells = []
     for f in sorted(CELLS.iterdir()):
-        if f.suffix not in ('.py', '.md'):
+        if f.suffix not in ('.py', '.md') or f.name in EXCLUDE_CELLS:
             continue
         text = f.read_text()
         if f.suffix == '.py':      # a syntax error in a cell would only show up on Kaggle: catch it here

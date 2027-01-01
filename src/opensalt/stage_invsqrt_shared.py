@@ -1295,7 +1295,9 @@ def fuse_v4(rows):
 
 # Levels past V5, in order: Carry Paths V1 (v6), V2 (v7), V3 (v8), V4 (v9), Measure Early (v10), Three CZs (v11);
 # 'v12' is Measure Early V4 (the sign fusion on v10, without Three CZs, as Atakan Aldemir ships it).
-CHAIN = ('v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12')
+CHAIN = ('v6', 'v7', 'v8', 'v9', 'v10', 'v11', 'v12', 'v13')
+# 'v13' is Measure Early V10's inverse (c821176a): Carry Paths V4 (v9, 2815380b) + his 62 byte edits of V5-V7
+# (stage_measure_early_v10), -0.0109 Toffoli per shot below v12.
 
 
 def carry_chain(km, v5_data, level, out):
@@ -1315,7 +1317,16 @@ def carry_chain(km, v5_data, level, out):
             return s, nq, n
     if level in ('v10', 'v11', 'v12'):
         return measure_early_file(km, Path(out).read_bytes(), out, level)
+    if level == 'v13' and s == V9_SHA:
+        return measure_early_v10_file(out)
     return s, nq, n
+
+
+def measure_early_v10_file(out):
+    """Atakan Aldemir's Measure Early V10 inverse: his 62 byte edits on the Carry Paths V4 KMB at ``out``."""
+    from stage_measure_early_v10 import cmd_invsqrt_v10
+    r = cmd_invsqrt_v10({'src': str(out), 'out': str(out)})
+    return r['sha256'], 36, None
 
 
 def measure_early_file(km, v9_data, out, level='v10'):
@@ -1352,8 +1363,11 @@ def build(src, out, patch=True):
             return (*_write(km, fuse_v4(_lines(km, data)), out), V12_SHA)
         return (*three_czs_file(km, data, out), V12_SHA)
     if sha_in == V9_SHA:
-        if level not in ('v10', 'v11', 'v12'):
-            raise ValueError(f'a Carry Paths V4 input only takes the v10 / v11 / v12 edits, not {patch!r}')
+        if level not in ('v10', 'v11', 'v12', 'v13'):
+            raise ValueError(f'a Carry Paths V4 input only takes the v10 - v13 edits, not {patch!r}')
+        if level == 'v13':
+            Path(out).write_bytes(data)
+            return (*measure_early_v10_file(out), V12_SHA)
         return (*measure_early_file(km, data, out, level), V12_SHA)
     if sha_in == V5_SHA:
         if level not in CHAIN:
@@ -1385,7 +1399,8 @@ def build(src, out, patch=True):
 
 
 PATCH_SHA = {'v3': PATCHED_SHA, 'v4': V4_SHA, 'v5': V5_SHA, 'v6': V6_SHA, 'v7': V7_SHA, 'v8': V8_SHA, 'v9': V9_SHA,
-             'v10': V10_SHA, 'v11': V11_SHA, 'v12': V12F_SHA}
+             'v10': V10_SHA, 'v11': V11_SHA, 'v12': V12F_SHA,
+             'v13': 'c821176aab85ad06070ca202c02bc91e0e0747f5c20cdcd89730e6c2b361481e'}
 # Inputs the stage accepts: the carry-reuse inverse it rebuilds V12 from, V12 itself, V5 (for the CHAIN edits),
 # Carry Paths V4 (for Measure Early on) and Measure Early (for Three CZs alone).
 INPUT_SHAS = (SOURCE_SHA, V12_SHA, V5_SHA, V9_SHA, V10_SHA)
@@ -1396,7 +1411,7 @@ def cmd_invsqrt_shared(a):
     sha_in = _sha(src)
     if sha_in not in INPUT_SHAS:
         raise ValueError(f'invsqrt_shared needs the carry-reuse inverse {SOURCE_SHA[:8]} (or V12 / V5 / V9 / V10), got {sha_in[:8]}')
-    patch = a.get('patch', 'v12')
+    patch = a.get('patch', 'v13')
     patch = 'v3' if patch is True else patch
     s, nq, n, s12 = build(src, out, patch)
     want = PATCH_SHA[patch] if patch else V12_SHA

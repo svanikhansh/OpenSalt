@@ -1236,3 +1236,141 @@ README), with liveness, windows above a threshold, full-state snapshots and GF(2
   - Paid gates whose product is 0 or affine on every executed lane: 0 of 1,541.
 * Marginal values at today's costs: 1 invsqrt Toffoli = +0.007, 1 T = +0.0018, 1 chemistry CCX per pass = +0.0018,
   1 dqi T/shot = +0.000036; a visible +0.00001 needs ~1/700 invsqrt Toffoli per shot without touching the dqi draw.
+
+## Dec 31 (night): two dqi product ideas from the research workflow, both killed on 0ace79af
+Scratchpad `ideas/dqi_t/` (pairs.c, pairscan.py, paircount.py) and `ideas/pair75/` (extract25.py).
+* **Shared-multiplier pairs, measured.** A bit-packed sim of 0ace79af on 256 official-sampler shots
+  (315,391.50 Toffolis/shot, clean, = verifier) with a 64-bit hash of every CCX's two control-value vectors:
+  42-CCX GF(2^12) products that repeat an earlier product's multiplier with a different other operand are
+  **332 per shot (142 forward, 190 reverse; 143 directly adjacent)**, not the 443 per direction modelled in
+  `docs/track_dqi_ideas.md` A1. A pair formula at r < 84 is worth 332 x (84 - r) T/shot.
+* **The 75-CCX pair via Karatsuba over GF(64) is dead.** It needs a 25-AND GF(64)-scalar x GF(4096)-word map.
+  Tony's 25-CCX blocks (12 extracted exactly, every decoder section) are not that map: a scalar x word map
+  vanishes on exactly 64 + 4096 - 1 = 4,159 of 2^18 inputs (S u Z), the blocks on 430 / 156 / 12,544 (their
+  off-diagonal parts on 84-131). With 2 x 15 = 30 per GF(64) pair, Karatsuba gives 90 > 84. Only a GF(64) pair at
+  <= 27 (Griesmer floor 25, open) would revive it, for about -1k T/shot.
+* **The 39-T "norm recursion" erase core is dead.** The 109 reverse erase cores (15 CCX norm N6 + 15 CCX pairwise
+  products of N6 + 25 CCZ, e.g. ops 150,230,076-150,231,283) apply (-1)^Tr12(M / N) where M is *quantum*: 12
+  qubits loaded by 1,089 classically conditioned CX from 24 held qubits, not a classical outcome. So after s =
+  1/N6 the phase Tr12(M conj(N) s) is trilinear, and costs at least the GF(64)-pair rank (>= 25): >= 15 + 15 + 25
+  + 9 = 64 > 55. Today's core is at or near that floor.
+* **Track dqi v2, M1 gate fails on the plan's own numbers.** `track_dqi.cost_model()`: public forward + perfect
+  reverse parity = 297,493 T. The 0.86x budget is 271.5k at Q 900 and 293.9k at Q 865, so even parity and a
+  35-qubit cut leave 3.6k T to find; own Euclid designs (Track A) model at 2.0x+. The parity premise is also
+  weaker than assumed: the forward's phase debts involve inverses and quantum registers (the erase core above),
+  so a free mirror reverse is not available. Re-scope: cut the reverse surplus (18.2k; each 1k T/shot = +0.036;
+  half of it = ManuBaba's 306k). First check: which of the 109 erase cores carry a classical-only debt (where
+  the 39-T gadget would save 16 each) versus a quantum one.
+* **Erase-core classification (scratchpad `ideas/dqi_t/cczscan.c`): no classical-debt site exists.** All 6,484
+  CCZs of 0ace79af recorded with, per qubit, the last classically conditioned CX/X write. The 84 reverse
+  25-CCZ cores: in all 84, every CCZ touches a register loaded by conditioned CX 1,400-2,500 ops earlier
+  (quantum M), at lookback windows 20k / 5k / 2.5k. The six 42-CCZ clusters (ops 153.5-154.9M) are trilinear over
+  held registers; the four 4-CCZ groups are quantum too. The 39-T gadget applies nowhere: lever closed.
+
+## Dec 31 (late): chemistry 15x (cost <= 223.7M, -7.9%): only brot 6 is big enough
+Scratchpad `chem15/`. `ChemFit.pure_error2_floor` (exact rank-C weight fit at fixed vectors) on the live table
+(9,127,45): floor error_2 19.58 mHa against the 20 cap, so the table sits on its floor.
+* **Shape is closed.** Cost model at equal capacity (R*B ~ 1143) is flat within +-4% (best (18,63,45) x0.965).
+  Splitting each block in two (18x63): floor 876-1060 mHa at any C (23-45), because each leaf X is a 76x76
+  matrix of rank <= B and the Coulomb-dominated target needs B >= N. Dropping a block (8,127,45, model x0.915):
+  85-375 mHa. Thinning B: 126 -> 33 mHa, 125 -> 45, 119 -> 110 (model gain 0.4% per vector per block). Lower C at
+  fixed vectors: C 40 -> 48.8 mHa.
+* **brot 6** models at x0.894 (heuristic 6,122 T, Q 400, loaders scaled by bits): 15.4x. Accuracy: rounding the
+  live words to 6 bits gives 477.5 mHa; moving 10% / 30% of the 7-bit words by one LSB gives 188 / 338 mHa.
+* **Word search power test (`chem15/exactopt.py`):** exact delta error_2^2 of every single-word +-1 move (171k per
+  sweep, batched G @ dp, ~7 s), greedy batches accepted on a floor refit. On the live 7-bit table with 10% of its
+  words moved one LSB (186 mHa, a known 19.6 mHa answer nearby): 186 -> 70.9 mHa in 12 min / 92 sweeps, still
+  falling ~0.3 mHa per sweep. A first-order gradient version stalls at 170. So the search cannot yet repair a
+  7-bit table, and a 6-bit table under 20 mHa (start 477.5, no known answer) is a long shot. 6-bit run started.
+
+### Dec 31 (late): chemistry co-design build, foundation
+* The public loader quality is co-design, not compilation: our synthesizers (block-Moebius 666, tensor 275-320, flip
+  annealer) never beat 199-243 per loader, and even the generic counting bound sat above the public (Dec 24 Gate B).
+* **Syed Asad Ali's plan machinery is public** (`data/ext/syed/dfthcsos_generator/compiler`, Apache-2.0):
+  cross tensor = Moebius transform of loader k's delta bits on the 77 x 16 (high, low) grid, 35 outputs;
+  each product (l1, l2, out) adds outer(l1, out) and outer(l2, out) to a span D (dim 2P), high functions free via the
+  68-AND high cache; `extract_matching.py` picks independent pairs by linear matroid parity (randomized GF(2^8)
+  alternating-matrix certificate); `gauge_plan_fit.py` tests whether new words still fit an old plan (every high
+  row of the new tensor in D). The cut search that chooses the plan (`codes_c2` quota descent) is not shipped.
+  His plans are for his own (8,143,44) table (1,220 rows), not our (9,127,45) table.
+* **Co-design model:** words whose tensor rows stay in D load at the same CCX count; removing a product drops D by 2
+  and adds ~154 GF(2) constraints on that loader's delta bits, for -1 CCX per pass. Price to beat (KKT at the live
+  table): 1 CCX/pass ~ 7.4 mHa^2 of error_2^2; 15x needs ~-505 CCX/pass.
+* Live table (`chem15/tensor_rank.py`): every loader's 77 high rows have full rank 77 in the 525-dim row space;
+  mean low-slice rank 30.0-30.3 / 35 in the five heavy tables (0, 1, 5, 7, 11) and 24.7-25.9 in the light ones.
+* **Go/no-go on product removal: no-go at the current product structure** (`chem15/cod/extract.py`, `dcfree.py`).
+  Forward value simulation of loaders 0, 3, 11, 13, 14 on all 1,219 addresses; every CCX's product function
+  recorded; basis = 1, 11 address bits, 35 starting word bits, products (independent; 0 delta bits outside the
+  span). 96-99% of products are used by a top word bit (bit 6 or 5), each by 4-28 of the 35 delta bits
+  (loader 14: 185 of 199 reach bit 6, the rest bits 3-4; none only bit 0-1). Removing a product therefore flips
+  high angle bits (~pi/2) wherever it is 1. Redundant up to don't-care positions (43-60 per slot in loader 14,
+  0-1 in loader 0): 0 of 199 (k14), 0 of 243 (k0). Cheaper loaders need a new product set with words fitted to it
+  (the public's co-design), and making a low bit free in every table is the same accuracy problem as brot 6
+  (6-bit search 478 -> 200 mHa; Dec 25 estimate: rounding + search would need ~1,300x on excess error_2^2).
+
+## Dec 31 (late): dqi -8% (T ~290k at Q 900, = chemistry 15x in score) re-examined from the task definition
+* Task: phase (-1)^sum_j popcount(e_j & M_j) with M classical, i.e. sum_j Tr(c_j e_j), linear in the error values.
+  Interpolating c over the 4,095 positions writes it as sum_t gamma_t S'_t (full spectrum of e): the 70 syndromes
+  are free (classically conditioned Z), the rest needs decoding. Extended syndromes by the Lambda recurrence cost
+  ~35 x 42 T per coefficient, so the Chien scan wins; its 11 T per position equals n - 2 for the 13-input AND phase
+  ([Lambda(beta) = 0] AND Tr(mu C(beta))), the multiplicative-complexity bound for independent positions.
+* Every remaining lever is accounted for: products at the best published bounds (mu_2(12) <= 42, mu_4(12) <= 33 for
+  the 99), R = 1.1913 fixed by the verifier at 0 failures, Q pinned at 900 by the scan (890 + 10-node tree; a
+  qubit costs ~2k T/shot to free there vs 702 break-even). The reverse surplus is the phase debt of 13,119 forward
+  erasures of in-place data whose inputs moved on (Dec 23: mirror 231.9k vs shipped 144.9k); avoiding a debt means
+  holding the value from its forward erasure to its reverse use, which crosses the 890-900 scan (it already holds
+  a 50-qubit cache of exactly this kind). No edit-level lever is left; -8% needs a new decoder (Track v2 gate
+  failed at 297.5k even with perfect reverse parity; own designs model 2.0x+).
+
+## Dec 31 (late): Track dqi v3 (own width-first decoder) opened: docs/track_dqi_v3.md
+* Target from the score formula: beats every public iff Q x sqrt(T) < 505.4k (Q 900: 315.4k; 860: 345.4k;
+  852: 351.6k); the -8.1% line (score ~35) is Q^2 T <= 2.348e11 (Q 860 at T 317k). Width floor ~852 (840 held
+  syndrome qubits + scan tree).
+* A textbook reversible Schur/BM extraction models at ~2,450 products + 35 inverses + 70 quotients (~123k T) vs the
+  public's 55.5k, so the design must start from the public windowed structure (Syed Asad Ali's D70: 3-step windows
+  {17, 14, 11}, evaluation-basis quotients, CRT/Vandermonde), not from the textbook.
+* M0 first receipt (D70 source, `after_c5/integration/runs/engineering64/build/build.json`, unverified candidate
+  "post_C5_fixed_quadratic_node_j15"): static T 342,128 (expected 340,823 under uniform masks), peak Q model 889,
+  stages allocated at Q 865 for the query-prefix stages; components extractor+rolling+gauge+padded seed 152,591,
+  synthesis 65,076, projective finish 7,979; an additive-FFT scan variant at -4,780 T. Cost at 889 / 340.8k is
+  1.054x the public; capped at 865 with the same T it would be ~1.0x. Next: locate D70's peak windows and price a
+  cap at ~860-865.
+
+## Dec 31 (late): silver hunt. Board 22:15 UTC: silver (rank 309) 34.05441, bronze 34.03365, us 34.03343 (rank 734)
+* **invsqrt eps lever (scratchpad `eps/profile.py`: one shot per x, official reference values, 3 s):** reproduces
+  min margin 44,650,118 (2.46% of tol at the argmin). 35 x tie at the minimum (the rotation LP's minimax), 41 within
+  1.1x, 172 within 2x, 1,567 within 4x, 57,485 within 8x, spread over 957-3,133,452 with no structure; err/tol is
+  +-0.55 at the 1%/99% quantiles and +-0.997 at the extremes. One bit of eps (-4.6 T-eq, +0.032) needs the error cut
+  at 172 unrelated x, i.e. globally better arithmetic: closed.
+
+## Jan 1: new public top 34.06298; Atakan Aldemir's Measure Early V10 ported (expected 34.06342 at the default salt)
+Board 17:51 UTC: 6,231 teams; top 38.59177; gold (rank 22) 35.73888, silver (311) 34.06644, bronze (623) 34.05069; us
+34.06298 (rank 365, submission 60825640 of the public 34.06298 zip). Scratchpad `jan1/` (15 notebooks pulled).
+* **What 34.06298 is.** kozykappa "Quantum Chemistry Guard Plus" / omralinovtllama "Can the angle words pay for their
+  own phase correction?" (mizeroluckygall and youdai0429 copy it): Atakan Aldemir's V7 inverse c821176a and dqi
+  85ce563c, Borrun's C31 loaders (tables 1/5/7/11: 237/236/237/237 -> 234) and Atakan's V9 schedules with the last
+  conditional CCZ replaced by a Z / CZ erasure over the live angle-word bits: 233 each, chemistry 12,798 -> 12,768.
+* **Atakan Aldemir Measure Early V10** (not yet on the board): the same inverse and loaders, plus decoder e6f6c45a:
+  V10 early signs (49 windows, 19 twelve-bit sites) and a classical vote over 3 released syndrome coordinates
+  (zero masks 75.18 -> 75.76 per shot, each skipping an 11-T check). His build is Carry Paths V4 (5835ea26) + tables
+  'inverse' (62 byte edits), 'four' and 'roll' (the V3 windows and the V4 passes), 'timing' (V5-V7 + V10) and the
+  vote. Reproduced here in 5 s, all 18 pins. After 'four' + 'roll' his decoder equals our 0ace79af column by
+  column, so `stage_measure_early_v10` ships only 'timing' + vote (0ace79af -> e6f6c45a, 2.3 s) and 'inverse'
+  (2815380b -> c821176a, `stage_invsqrt_shared` level 'v13', now the default); the loaders compile from his C31
+  plans on any bc0a9fc4 table (0.2 s, all 1,219 addresses x 2 directions x 151 signs checked).
+* **OpenSalt full official runs (Jan 1):** e6f6c45a PASS 304,234,774,173.1713, 315,295.015 T/shot, 0 errors (= his V10
+  receipt); c821176a PASS 58,449.105803418315, worst 0.998744 at x=957 (= his V7 receipt). Chemistry: the V10
+  loaders with kozykappa's 31f132eb weights PASS 242,325,755.0687 (lambda_eff 46.86209255), below every public set
+  (Atakan .3158, kozykappa .3965, omralinovtllama .9428: their refits add margin and raise lambda_eff).
+* **Projected** (default salt): 34.06342 with e6f6c45a (34.06290 with the V7 dqi at its own default salt). e6f6c45a's
+  public draw is unknown (this line is clean ~47% of draws), so it ships through DQI_PREFER; a failed shot costs
+  ~0.05 on the public board, which keeps our 34.06298.
+* **Notebook size:** +306 KB of module (timing 123 KB, plans 74 KB, axis 38 KB, erase masks 27 KB, code). To stay under
+  1 MB, stage_chem_c27 (superseded), stage_invsqrt_carry, stage_dqi, gpu / gpu_kernels, the chem_compiler /
+  chem_codesign packages and the GPU cell left the notebook (repo and tests keep them; chem_compile, invsqrt_carry,
+  dqi_optimize and the GPU stages are off). 990,642 bytes.
+* **Silver needs x1.000266 on the cost product** (~2 CCX per pass in chemistry, 0.43 invsqrt Toffoli, or 84 dqi T per
+  shot). No loader has a CCZ left; loader 0 (243 CCX, 148 HMR, 72 targets written by several products) has no
+  CCX that only uncomputes before a readout, so closing its gap to the 233 tables needs a new row plan (open).
+  Other Jan 1 notebooks: avazaku "CZ Rectangles" and kozykappa's lookup simplify cut instructions only (no cost);
+  goodpjw2008, Borrun, moranzavdi, alexchilton, dosssi4nzk, mzishran, sabreenelkamash are re-packagings.

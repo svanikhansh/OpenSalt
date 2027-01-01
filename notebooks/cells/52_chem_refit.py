@@ -41,19 +41,21 @@ def propose_chem_c22(budget_s):
 
 CHEM_WIN = guarded('chem_c22', 'dfthcsos', CHEM_WIN, propose_chem_c22, verify_chem_dir)
 
-def propose_chem_c27(budget_s):
-    """Borrun's C27 loaders 1, 5, 7 and 11 (row schedules over (h, [p = 7]) with five overlapping repair masks),
-    rebuilt from his records; same angle words: 3,193 -> 3,188 CCX per pass (12,808 -> 12,798 Toffolis)."""
+def propose_chem_v10(budget_s):
+    """Atakan Aldemir's Measure Early V10 loaders 1, 5, 7 and 11: Borrun's C31 row plans with five exact intersections
+    for the exception selector and a word-assisted Z / CZ erasure of the last sign (Omralinov Tamerlan found the same
+    erasure independently), compiled from his plans and checked on every address, direction and sign; same angle
+    words (bc0a9fc4): 3,188 -> 3,173 CCX per pass (12,798 -> 12,768 Toffolis) from the C22 / C10 loaders."""
     t = Path(CHEM_WIN['target'])
-    if all((t / f'angle_k_{k}.kmb').is_file() and sha(t / f'angle_k_{k}.kmb').startswith(h) for k, h in C27_LOADERS.items()):
-        return None   # already C27
-    out = BUILD / 'chem_c27'
-    r = lib('chem_c27', src=CHEM_WIN['target'], out=str(out))
-    save_json('chem_c27.json', r)
-    print('    chem_c27:', {k: (v['ccx'], v['match']) for k, v in r['loaders'].items()})
-    return dict(target=str(out), info=f"C27 loaders 1/5/7/11, pins {r['match']}")
+    if all((t / f'angle_k_{k}.kmb').is_file() and sha(t / f'angle_k_{k}.kmb').startswith(h) for k, h in V10_LOADERS.items()):
+        return None   # already V10
+    out = BUILD / 'chem_v10'
+    r = lib('chem_v10', src=CHEM_WIN['target'], out=str(out))
+    save_json('chem_v10.json', r)
+    print('    chem_v10:', {k: (v['ccx'], v['checked'], v['match']) for k, v in r['loaders'].items()})
+    return dict(target=str(out), info=f"V10 loaders 1/5/7/11 (233 CCX each), pins {r['match']}")
 
-CHEM_WIN = guarded('chem_c27', 'dfthcsos', CHEM_WIN, propose_chem_c27, verify_chem_dir)
+CHEM_WIN = guarded('chem_v10', 'dfthcsos', CHEM_WIN, propose_chem_v10, verify_chem_dir)
 
 def propose_chem(budget_s):
     out = BUILD / 'chem_optimized'
